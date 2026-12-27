@@ -1,0 +1,447 @@
+import { useState } from 'react';
+import { Link } from 'react-router-dom';
+import {
+  ArrowRight,
+  Clock,
+  Leaf,
+  MapPin,
+  MessageCircle,
+  Phone,
+  ShieldCheck,
+  ShoppingBag,
+  Star,
+  UtensilsCrossed,
+} from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+import { HERO_BANNER_IMAGE } from '../lib/images';
+import { ProductCard } from '../components/ProductCard';
+import { SafeImage } from '../components/SafeImage';
+import { formatVnd } from '../lib/commerce';
+
+const HERO_GALLERY = [
+  {
+    src: HERO_BANNER_IMAGE,
+    label: 'Mẹt Bánh Cuốn Tây Sơn',
+    caption: 'Bánh tráng gạo Bình Định cuốn thịt nướng than hoa, trứng vịt, nem chả & rau thơm',
+  },
+  {
+    src: '/src/assets/images/banh_cuon_truyen_thong_1794756285868.jpg',
+    label: 'Phần Truyền Thống',
+    caption: '2 cuốn lớn chắc tay chấm sốt đậu phộng rang béo bùi truyền thống',
+  },
+  {
+    src: '/src/assets/images/banh_cuon_dac_biet_1794756286716.jpg',
+    label: 'Phần Đặc Biệt & Chả Ram',
+    caption: 'Nhân đôi thịt nướng than hoa ăn kèm chả ram tôm đất chiên giòn rụm',
+  },
+];
+
+const CUSTOMER_REVIEWS = [
+  {
+    name: 'Nguyễn Minh Tuấn',
+    context: 'Nhân viên văn phòng · Đặt bữa trưa 3 lần/tuần',
+    quote:
+      'Bánh tráng nhúng giữ được độ dẻo suốt 30 phút giao hàng, không bị bở. Nước chấm đậu phộng béo thơm vừa miệng, rất hợp khẩu vị người miền Trung.',
+  },
+  {
+    name: 'Trần Thị Thu Hà',
+    context: 'Khách hàng gia đình · Đặt Combo cuối tuần',
+    quote:
+      'Mẹ tôi quê Bình Định ăn thử khen đúng vị Tây Sơn xưa. Đóng gói sạch sẽ, rau sống và xoài dưa leo được để riêng rất chu đáo.',
+  },
+  {
+    name: 'Lê Hoàng Nam',
+    context: 'Sinh viên · Đặt nhóm 4 người',
+    quote:
+      'Đặt combo trên web rất nhanh, chọn thêm chả ram với trứng luộc rõ ràng từng khoản tiền, có mã theo dõi biết lúc nào tài xế tới.',
+  },
+];
+
+export function HomePage() {
+  const {
+    settings,
+    categories,
+    products,
+    catalogLoading,
+    catalogError,
+    reloadCatalog,
+    cartCount,
+    cartTotal,
+    isCartOpen,
+    setIsCartOpen,
+  } = useStore();
+  const [activeHeroSlide, setActiveHeroSlide] = useState(0);
+
+  const categoryNameMap = new Map(categories.map((c) => [c.id, c.name]));
+
+  const featuredProducts = products
+    .filter((p) => p.isFeatured)
+    .slice(0, 3);
+  const comboProducts = products
+    .filter((p) => p.isBestSeller && !featuredProducts.some((f) => f.id === p.id))
+    .slice(0, 3);
+
+  const displayFeatured =
+    featuredProducts.length > 0 ? featuredProducts : products.slice(0, 3);
+
+  const hotline = settings?.hotline || '0900 000 000';
+  const address =
+    settings?.address || '[Địa chỉ quán – Cập nhật trong Trang Quản Trị]';
+  const currentHero = HERO_GALLERY[activeHeroSlide] || HERO_GALLERY[0];
+
+  return (
+    <main>
+      {/* 1. Storefront Hero Split */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-8 pb-12 lg:pt-12 lg:pb-16">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 lg:gap-10 items-stretch">
+          <div className="lg:col-span-6 flex flex-col justify-center py-2">
+            <p className="text-xs font-semibold text-[#2D6A4F] tracking-wide">
+              {settings?.tagline || 'Chuẩn vị Bình Định · Cuốn tươi mỗi ngày'}
+            </p>
+            <h1 className="mt-3 text-3xl sm:text-4xl lg:text-5xl font-extrabold text-[#181C19] tracking-tight leading-[1.15] text-balance">
+              {settings?.heroTitle || 'Kido Tây Sơn – Bánh Cuốn Đậm Đà Đất Võ'}
+            </h1>
+            <p className="mt-4 text-base text-[#525B54] leading-relaxed max-w-xl">
+              {settings?.heroSubtitle ||
+                'Bánh tráng gạo nhúng dẻo thơm, thịt nướng than hoa, chả lụa, nem chua cùng nước chấm đậu phộng rang béo bùi. Đặt món nhanh, giao nóng tận tay.'}
+            </p>
+
+            <div className="mt-7 flex flex-wrap items-center gap-3.5">
+              <Link
+                to="/menu"
+                className="inline-flex items-center gap-2.5 px-6 py-3.5 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] text-white font-semibold text-sm shadow-xs transition-colors whitespace-nowrap shrink-0"
+              >
+                <UtensilsCrossed className="w-4 h-4" />
+                <span>Xem Thực Đơn (View Menu)</span>
+                <ArrowRight className="w-4 h-4" />
+              </Link>
+              <a
+                href="#mon-noi-bat"
+                className="inline-flex items-center gap-2 px-5 py-3.5 rounded-xl border border-[#E2E8E4] bg-white hover:bg-[#F1F5F2] text-[#181C19] font-medium text-sm transition-colors whitespace-nowrap shrink-0"
+              >
+                <span>Chọn nhanh món bán chạy</span>
+              </a>
+            </div>
+
+            <ul className="mt-8 pt-6 border-t border-[#E2E8E4] grid grid-cols-1 sm:grid-cols-3 gap-2 text-xs text-[#525B54]">
+              <li className="whitespace-nowrap">Cuốn mới khi có đơn</li>
+              <li className="whitespace-nowrap">Nước chấm đậu phộng rang</li>
+              <li className="whitespace-nowrap">Đặt nhanh từ 45.000đ</li>
+            </ul>
+          </div>
+
+          <div className="lg:col-span-6 flex flex-col gap-3">
+            <div className="relative flex-1 min-h-[280px] sm:min-h-[360px] rounded-2xl overflow-hidden bg-[#F1F5F2] border border-[#E2E8E4]">
+              <SafeImage
+                src={currentHero.src}
+                alt={currentHero.label}
+                className="w-full h-full object-cover transition-transform duration-300"
+              />
+              <div className="absolute inset-x-0 bottom-0 bg-gradient-to-t from-black/80 via-black/40 to-transparent p-5 sm:p-6 text-white">
+                <p className="text-xs font-medium text-white/80">
+                  Đặc sản Bình Định · {currentHero.label}
+                </p>
+                <p className="mt-1 text-sm sm:text-base font-semibold text-white leading-snug">
+                  {currentHero.caption}
+                </p>
+              </div>
+            </div>
+
+            {/* Interactive Appetite Thumbnail Switcher */}
+            <div
+              className="grid grid-cols-3 gap-2.5"
+              role="tablist"
+              aria-label="Xem hình ảnh món Bánh Cuốn Tây Sơn"
+            >
+              {HERO_GALLERY.map((item, idx) => {
+                const isSelected = idx === activeHeroSlide;
+                return (
+                  <button
+                    key={item.label}
+                    type="button"
+                    role="tab"
+                    aria-selected={isSelected}
+                    onClick={() => setActiveHeroSlide(idx)}
+                    className={`group flex items-center gap-2.5 p-2 rounded-xl border text-left transition-colors cursor-pointer ${
+                      isSelected
+                        ? 'border-[#2D6A4F] bg-[#F1F5F2]'
+                        : 'border-[#E2E8E4] bg-white hover:bg-[#FAFBF9]'
+                    }`}
+                  >
+                    <SafeImage
+                      src={item.src}
+                      alt={item.label}
+                      className="w-11 h-10 rounded-lg object-cover shrink-0 bg-[#F1F5F2]"
+                    />
+                    <span
+                      className={`text-xs font-medium leading-tight line-clamp-2 ${
+                        isSelected ? 'text-[#1B4332] font-semibold' : 'text-[#525B54]'
+                      }`}
+                    >
+                      {item.label}
+                    </span>
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 2. Giới thiệu đặc trưng Bánh Cuốn Tây Sơn & Lý do lựa chọn */}
+      <section className="border-y border-[#E2E8E4] bg-[#F1F5F2]/70">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-12 lg:py-14">
+          <div className="max-w-2xl">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#181C19] tracking-tight">
+              Hương vị Tây Sơn mộc mạc, sạch sẽ từ nguyên liệu
+            </h2>
+            <p className="mt-2.5 text-sm sm:text-base text-[#525B54] leading-relaxed">
+              Mỗi cuốn bánh là sự hòa quyện cân bằng giữa bánh tráng gạo dày dẻo,
+              nhân thịt nướng thơm lừng và rau sống tươi giòn.
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+            <div className="bg-white border border-[#E2E8E4] rounded-xl p-6">
+              <Leaf className="w-5 h-5 text-[#2D6A4F]" />
+              <h3 className="mt-4 text-base font-semibold text-[#181C19]">
+                Bánh tráng gạo & rau sống sạch
+              </h3>
+              <p className="mt-2 text-sm text-[#525B54] leading-relaxed">
+                Bánh tráng nhúng vừa độ để cuốn chặt tay không rách, đi kèm dưa leo,
+                xoài xanh và rau thơm rửa sạch mỗi sáng.
+              </p>
+            </div>
+
+            <div className="bg-white border border-[#E2E8E4] rounded-xl p-6">
+              <ShieldCheck className="w-5 h-5 text-[#2D6A4F]" />
+              <h3 className="mt-4 text-base font-semibold text-[#181C19]">
+                Nhân đầy đặn & nước chấm đậu phộng
+              </h3>
+              <p className="mt-2 text-sm text-[#525B54] leading-relaxed">
+                Thịt nướng than hoa, nem chua, chả lụa, chả ram giòn kết hợp nước
+                chấm đậu phộng rang xay mịn sánh đặc trưng đất Võ.
+              </p>
+            </div>
+
+            <div className="bg-white border border-[#E2E8E4] rounded-xl p-6">
+              <Clock className="w-5 h-5 text-[#2D6A4F]" />
+              <h3 className="mt-4 text-base font-semibold text-[#181C19]">
+                Đóng gói riêng rẽ, giao nhanh
+              </h3>
+              <p className="mt-2 text-sm text-[#525B54] leading-relaxed">
+                Hộp giấy gọn gàng, nước chấm và đồ chua tách hộp riêng giúp bánh giữ
+                nguyên độ ngon khi giao đến văn phòng hoặc gia đình.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {/* 3. Các món ăn nổi bật & Combo bán chạy */}
+      <section id="mon-noi-bat" className="max-w-6xl mx-auto px-4 sm:px-6 py-14 scroll-mt-16">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
+          <div>
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#181C19] tracking-tight">
+              Món nổi bật & Combo bán chạy
+            </h2>
+            <p className="mt-1.5 text-sm text-[#525B54]">
+              Chọn nhanh phần ăn phù hợp cho bữa sáng, bữa trưa hoặc tụ họp gia đình.
+            </p>
+          </div>
+          <Link
+            to="/menu"
+            className="inline-flex items-center gap-1.5 text-sm font-semibold text-[#2D6A4F] hover:text-[#1B4332] whitespace-nowrap shrink-0"
+          >
+            <span>Xem toàn bộ thực đơn</span>
+            <ArrowRight className="w-4 h-4" />
+          </Link>
+        </div>
+
+        {catalogLoading ? (
+          <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+            {[1, 2, 3].map((n) => (
+              <div
+                key={n}
+                className="h-96 rounded-xl border border-[#E2E8E4] bg-[#F1F5F2] animate-pulse"
+              />
+            ))}
+          </div>
+        ) : catalogError ? (
+          <div className="mt-8 p-6 rounded-xl border border-red-200 bg-red-50 text-sm text-red-700 flex items-center justify-between gap-4">
+            <span>{catalogError}</span>
+            <button
+              type="button"
+              onClick={reloadCatalog}
+              className="px-4 py-2 rounded-lg bg-white border border-red-200 font-medium cursor-pointer"
+            >
+              Thử lại
+            </button>
+          </div>
+        ) : (
+          <>
+            <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+              {displayFeatured.map((product) => (
+                <ProductCard
+                  key={product.id}
+                  product={product}
+                  categoryName={categoryNameMap.get(product.categoryId)}
+                />
+              ))}
+            </div>
+
+            {comboProducts.length > 0 && (
+              <div className="mt-12">
+                <h3 className="text-xl font-bold text-[#181C19]">
+                  Gợi ý thêm được yêu thích
+                </h3>
+                <div className="mt-5 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-6">
+                  {comboProducts.map((product) => (
+                    <ProductCard
+                      key={product.id}
+                      product={product}
+                      categoryName={categoryNameMap.get(product.categoryId)}
+                    />
+                  ))}
+                </div>
+              </div>
+            )}
+          </>
+        )}
+      </section>
+
+      {/* 4. Đánh giá của khách hàng */}
+      <section className="border-t border-[#E2E8E4] bg-white">
+        <div className="max-w-6xl mx-auto px-4 sm:px-6 py-14">
+          <div className="max-w-xl">
+            <h2 className="text-2xl sm:text-3xl font-bold text-[#181C19] tracking-tight">
+              Khách hàng nói gì sau khi thưởng thức
+            </h2>
+            <p className="mt-1.5 text-sm text-[#525B54]">
+              Phản hồi thực tế từ khách hàng đặt bữa trưa văn phòng và gia đình.
+            </p>
+          </div>
+
+          <div className="mt-8 grid grid-cols-1 md:grid-cols-3 gap-6">
+            {CUSTOMER_REVIEWS.map((review) => (
+              <blockquote
+                key={review.name}
+                className="bg-[#FAFBF9] border border-[#E2E8E4] rounded-xl p-6 flex flex-col justify-between"
+              >
+                <div>
+                  <div className="flex items-center gap-1 text-[#2D6A4F]" aria-label="Đánh giá 5 sao">
+                    {[1, 2, 3, 4, 5].map((star) => (
+                      <Star key={star} className="w-4 h-4 fill-current" />
+                    ))}
+                  </div>
+                  <p className="mt-4 text-sm text-[#181C19] leading-relaxed">
+                    “{review.quote}”
+                  </p>
+                </div>
+                <footer className="mt-5 pt-4 border-t border-[#E2E8E4]">
+                  <p className="text-sm font-semibold text-[#181C19]">
+                    {review.name}
+                  </p>
+                  <p className="text-xs text-[#525B54] mt-0.5">{review.context}</p>
+                </footer>
+              </blockquote>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* 5. Thông tin liên hệ, Zalo, Facebook, Hotline & Bản đồ */}
+      <section className="max-w-6xl mx-auto px-4 sm:px-6 pt-14">
+        <div className="bg-[#F1F5F2] border border-[#E2E8E4] rounded-2xl p-6 sm:p-10 grid grid-cols-1 lg:grid-cols-12 gap-8 items-center">
+          <div className="lg:col-span-7">
+            <h2 className="text-2xl font-bold text-[#181C19]">
+              Liên hệ đặt số lượng lớn & chỉ đường đến quán
+            </h2>
+            <p className="mt-2 text-sm text-[#525B54] leading-relaxed">
+              Nhận đặt suất ăn văn phòng, liên hoan gia đình và giao tận nơi. Mọi
+              thông tin địa chỉ, hotline và tài khoản có thể tùy chỉnh trong Trang Quản Trị.
+            </p>
+
+            <div className="mt-6 space-y-3 text-sm text-[#181C19]">
+              <div className="flex items-start gap-2.5">
+                <MapPin className="w-4 h-4 text-[#2D6A4F] shrink-0 mt-0.5" />
+                <span>{address}</span>
+              </div>
+              <div className="flex items-center gap-2.5">
+                <Phone className="w-4 h-4 text-[#2D6A4F] shrink-0" />
+                <a
+                  href={`tel:${hotline.replace(/\s+/g, '')}`}
+                  className="font-mono tabular-nums font-semibold hover:text-[#2D6A4F]"
+                >
+                  {hotline}
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div className="lg:col-span-5 flex flex-col sm:flex-row lg:flex-col gap-3">
+            <a
+              href={settings?.zaloUrl || 'https://zalo.me/'}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center justify-center gap-2 px-5 py-3 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] text-white text-sm font-semibold transition-colors"
+            >
+              <MessageCircle className="w-4 h-4" />
+              <span>Đặt nhanh qua Zalo</span>
+            </a>
+            <div className="grid grid-cols-2 gap-3">
+              <a
+                href={settings?.facebookUrl || 'https://web.facebook.com/KidoDragonfly'}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-white border border-[#E2E8E4] hover:border-[#2D6A4F] text-sm font-medium text-[#181C19] transition-colors"
+              >
+                Facebook
+              </a>
+              <a
+                href={settings?.googleMapsUrl || 'https://maps.google.com/'}
+                target="_blank"
+                rel="noreferrer"
+                className="inline-flex items-center justify-center px-4 py-2.5 rounded-xl bg-white border border-[#E2E8E4] hover:border-[#2D6A4F] text-sm font-medium text-[#181C19] transition-colors"
+              >
+                Google Maps
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      {cartCount > 0 && !isCartOpen && (
+        <div className="fixed bottom-4 inset-x-4 z-30 max-w-3xl mx-auto">
+          <div className="bg-[#181C19] text-white rounded-2xl px-4 sm:px-6 py-3.5 shadow-lg border border-white/10 flex items-center justify-between gap-3">
+            <button
+              type="button"
+              onClick={() => setIsCartOpen(true)}
+              className="flex items-center gap-3 text-left cursor-pointer min-w-0"
+            >
+              <span className="w-9 h-9 rounded-xl bg-[#2D6A4F] flex items-center justify-center shrink-0">
+                <ShoppingBag className="w-4 h-4 text-white" />
+              </span>
+              <div className="min-w-0">
+                <p className="text-xs text-white/75">
+                  Đã chọn <strong className="font-mono tabular-nums text-white">{cartCount}</strong> món
+                </p>
+                <p className="font-mono tabular-nums text-sm sm:text-base font-bold text-white truncate">
+                  Tạm tính: {formatVnd(cartTotal)}
+                </p>
+              </div>
+            </button>
+
+            <Link
+              to="/checkout"
+              className="inline-flex items-center gap-2 px-4 sm:px-5 py-2.5 rounded-xl bg-[#2D6A4F] hover:bg-[#1B4332] text-white text-xs sm:text-sm font-semibold whitespace-nowrap shrink-0 transition-colors"
+            >
+              <span>Đặt hàng ngay</span>
+              <ArrowRight className="w-4 h-4" />
+            </Link>
+          </div>
+        </div>
+      )}
+    </main>
+  );
+}

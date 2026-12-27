@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>Kido Tây Sơn – Bánh Cuốn Tây Sơn Chuẩn Vị Bình Định</title>
+    <meta
+      name="description"
+      content="Đặt bánh cuốn Tây Sơn chuẩn vị Bình Định tại Kido Tây Sơn: bánh cuốn truyền thống, combo gia đình, món ăn kèm và nước chấm đậu phộng thơm béo giao tận nơi."
+    />
+    <meta property="og:title" content="Kido Tây Sơn – Bánh Cuốn Tây Sơn Chuẩn Vị Bình Định" />
+    <meta
+      property="og:description"
+      content="Đặt bánh cuốn Tây Sơn chuẩn vị Bình Định tại Kido Tây Sơn: bánh cuốn truyền thống, combo gia đình, món ăn kèm và nước chấm đậu phộng thơm béo giao tận nơi."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content="Kido Tây Sơn – Bánh Cuốn Tây Sơn Chuẩn Vị Bình Định" />
+    <meta
+      name="twitter:description"
+      content="Đặt bánh cuốn Tây Sơn chuẩn vị Bình Định tại Kido Tây Sơn: bánh cuốn truyền thống, combo gia đình, món ăn kèm và nước chấm đậu phộng thơm béo."
+    />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "Kido Tây Sơn",
+        "servesCuisine": "Ẩm thực Bình Định, Bánh cuốn Tây Sơn",
+        "priceRange": "30.000đ - 250.000đ",
+        "description": "Chuyên bánh cuốn Tây Sơn chuẩn vị Bình Định, đặt món trực tuyến giao tận nơi.",
+        "sameAs": ["https://web.facebook.com/KidoDragonfly"],
+        "acceptsReservations": "False"
+      }
+    </script>
+  </head>
+  <body class="bg-[#FAFBF9] text-[#181C19] antialiased selection:bg-[#2D6A4F]/15 selection:text-[#1B4332]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

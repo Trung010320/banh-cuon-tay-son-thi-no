@@ -1,0 +1,166 @@
+@import "tailwindcss";
+
+/*
+  tasteskill 2.5.1 · kind: place (restaurant) · short page
+  deal: palette white-signal-red · type serif + plain sans (Bitter / Be Vietnam Pro, for Vietnamese glyphs)
+  nav-cards · footer-columns · rhythm space · buttons arrow · mark dots · moment picture-develops
+*/
+@theme {
+  --font-display: "Plus Jakarta Sans", "Be Vietnam Pro", system-ui, sans-serif;
+  --font-sans: "Be Vietnam Pro", system-ui, -apple-system, sans-serif;
+  --font-mono: "JetBrains Mono", ui-monospace, monospace;
+  --font-serif: "Bitter", Georgia, serif;
+
+  --color-ground: #ffffff;
+  --color-surface: #f2f2f2;
+  --color-ink: #0a0a0a;
+  --color-muted: #6b6b6b;
+  --color-accent: #d92b21;
+  --color-accent-deep: #b3231b;
+  --color-line: #e0e0e0;
+}
+
+@layer base {
+  html {
+    font-family: var(--font-sans);
+    background-color: #FAFBF9;
+    color: #181C19;
+    scroll-behavior: smooth;
+  }
+
+  h1, h2, h3, h4 {
+    font-family: var(--font-display);
+    text-wrap: balance;
+  }
+
+  .tabular-nums {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+/* ---- Storefront system (home page, header, footer) ---- */
+@layer components {
+  .ts-wrap {
+    width: 100%;
+    max-width: 1248px;
+    margin-inline: auto;
+    padding-inline: 24px;
+  }
+
+  .ts-display {
+    font-family: var(--font-serif);
+    font-weight: 400;
+    letter-spacing: -0.02em;
+    text-wrap: balance;
+  }
+
+  /* One button look: filled, 48px, 2px corners, the arrow steps on hover, the button presses on click. */
+  .ts-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 10px;
+    min-height: 48px;
+    padding: 0 24px;
+    border-radius: 2px;
+    background: var(--color-accent);
+    color: #ffffff;
+    font-size: 16px;
+    font-weight: 500;
+    line-height: 1;
+    white-space: nowrap;
+    cursor: pointer;
+    transition: background-color 160ms ease, transform 120ms ease;
+  }
+  .ts-btn:hover { background: var(--color-accent-deep); }
+  .ts-btn:active { transform: translateY(1px); }
+  .ts-btn:focus-visible,
+  .ts-link:focus-visible,
+  .ts-photo-link:focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+  .ts-arrow {
+    flex: none;
+    width: 12px;
+    height: 12px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+    transition: transform 160ms ease;
+  }
+  .ts-btn:hover .ts-arrow,
+  .ts-link:hover .ts-arrow,
+  .ts-row:hover .ts-arrow { transform: translateX(3px); }
+
+  /* Text links: the underline draws from the left on hover. */
+  .ts-link {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-size: 0% 1px;
+    background-position: 0 calc(100% - var(--ts-ul, 0px));
+    padding-bottom: 2px;
+    transition: background-size 220ms ease, color 160ms ease;
+  }
+  .ts-link:hover,
+  .ts-link[aria-current="page"] { background-size: 100% 1px; }
+
+  /* A 44px tap target for a text link in a list; the underline stays under the words. */
+  .ts-tap { padding-block: 10px; --ts-ul: 8px; }
+
+  /* A linked photograph zooms 1.03 inside its square frame. */
+  .ts-photo {
+    display: block;
+    overflow: hidden;
+    background: var(--color-surface);
+  }
+  .ts-photo > img,
+  .ts-photo > div {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transition: transform 500ms cubic-bezier(0.2, 0.7, 0.2, 1);
+  }
+  .ts-photo-link:hover > img { transform: scale(1.03); }
+
+  /* The hero enters once on load. */
+  .ts-enter-photo { animation: ts-settle 900ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .ts-enter { animation: ts-rise 600ms cubic-bezier(0.2, 0.7, 0.2, 1) both; }
+  .ts-enter-2 { animation-delay: 90ms; }
+  .ts-enter-3 { animation-delay: 180ms; }
+
+  /* The page's one moment: a photograph develops once as it comes on screen. */
+  .ts-develop > img { opacity: 0; }
+  .ts-develop.is-in > img { animation: ts-develop 1600ms cubic-bezier(0.3, 0.6, 0.2, 1) both; }
+  .ts-develop.is-done > img { opacity: 1; animation: none; }
+}
+
+@keyframes ts-settle {
+  from { opacity: 0; transform: scale(1.03); }
+  to { opacity: 1; transform: scale(1); }
+}
+@keyframes ts-rise {
+  from { opacity: 0; transform: translateY(14px); }
+  to { opacity: 1; transform: translateY(0); }
+}
+@keyframes ts-develop {
+  0% { opacity: 0.15; filter: grayscale(1) contrast(0.55) brightness(1.5); transform: scale(1.04); }
+  45% { opacity: 1; filter: grayscale(1) contrast(1) brightness(1.05); }
+  100% { opacity: 1; filter: none; transform: scale(1); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .ts-enter,
+  .ts-enter-photo,
+  .ts-develop.is-in > img { animation: none; }
+  .ts-develop > img { opacity: 1; }
+  .ts-btn,
+  .ts-arrow,
+  .ts-link,
+  .ts-photo > img { transition: none; }
+}

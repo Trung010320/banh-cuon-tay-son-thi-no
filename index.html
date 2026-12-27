@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="vi" data-type="place" data-radius="soft" data-buttons="arrow" data-motion>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>Thị Nở: bánh cuốn Tây Sơn và chả, nem Bình Định, đặt món giao tận nơi</title>
+    <meta
+      name="description"
+      content="Đặt bánh cuốn Tây Sơn của Thị Nở, 20.000đ một cuốn, cùng chả bò, chả thẻ, nem chua và các món đặc sản Xứ Nẫu, giao tận nơi."
+    />
+    <meta property="og:type" content="website" />
+    <meta property="og:locale" content="vi_VN" />
+    <meta property="og:title" content="Thị Nở: bánh cuốn Tây Sơn và đặc sản Xứ Nẫu" />
+    <meta
+      property="og:description"
+      content="Bánh cuốn 20.000đ một cuốn, đặc biệt 25.000đ, cùng chả và nem Bình Định. Chọn món trên thực đơn, giao tận nơi."
+    />
+    <meta property="og:image" content="/share.jpg" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <meta name="theme-color" content="#ffffff" />
+    <!-- <link rel="canonical" href="https://[tên miền của quán]/"> : thêm khi quán có tên miền -->
+    <meta name="site-kind" content="other" />
+    <meta name="page-type" content="place" />
+    <meta name="page-kind" content="place" />
+
+    <!-- tasteskill 2.5.1. Palette white-signal-red; type source-serif (Source Serif 4 / Libre Franklin,
+         both with the Vietnamese subset). The kit is loaded as plain files from /assets (public/assets). -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Source+Serif+4:opsz,wght@8..60,400..600&family=Libre+Franklin:wght@400..600&display=swap"
+      rel="stylesheet"
+    />
+    <!-- the hero's photograph starts loading with the page, before the app has rendered it -->
+    <link
+      rel="preload"
+      as="image"
+      href="/src/assets/images/hero_banh_cuon_tay_son_1794756288485-1376.webp"
+      imagesrcset="/src/assets/images/hero_banh_cuon_tay_son_1794756288485-800.webp 800w, /src/assets/images/hero_banh_cuon_tay_son_1794756288485-1376.webp 1376w"
+      imagesizes="(max-width: 1023px) 210vw, 100vw"
+      fetchpriority="high"
+    />
+    <link rel="stylesheet" href="/assets/system.css" data-kit />
+    <link rel="stylesheet" href="/assets/motion/motion.css" data-kit />
+    <link rel="stylesheet" href="/assets/layout/layout.css" data-kit />
+    <style>
+      :root {
+        --p-bg: #ffffff; --p-surface: #f2f2f2; --p-ink: #0a0a0a; --p-muted: #6b6b6b;
+        --p-accent: #d92b21; --p-accent-ink: #ffffff; --p-action: #d92b21; --p-action-ink: #ffffff;
+        --p-inv-bg: #000000; --p-inv-surface: #010101; --p-inv-ink: #ffffff; --p-inv-muted: #868686;
+        --p-inv-accent: #d92b21; --p-inv-accent-ink: #ffffff; --p-inv-action: #d92b21; --p-inv-action-ink: #ffffff;
+        --font-display: "Source Serif 4", Georgia, serif;
+        --font-text: "Libre Franklin", system-ui, sans-serif;
+        --display-weight: 400;
+        --display-tracking: -0.02em;
+      }
+    </style>
+    <!-- The admin keeps its own Tailwind look: the kit's stylesheets and the page type are switched off there
+         before the first paint (src/App.tsx does the same on every route change). -->
+    <script>
+      if (location.pathname.indexOf('/admin') === 0) {
+        document.querySelectorAll('link[data-kit]').forEach(function (l) { l.disabled = true; });
+        document.documentElement.removeAttribute('data-type');
+      }
+    </script>
+    <!-- the hero's entrance (motion.js) and the moment's guard (moments.js) -->
+    <script>document.documentElement.classList.add('m-enter');setTimeout(()=>document.documentElement.classList.add('m-enter-done'),700)</script>
+    <script>document.documentElement.classList.add('mo-js');setTimeout(()=>document.documentElement.classList.add('mo-safe'),2500)</script>
+    <link rel="modulepreload" href="/assets/moments/moments.js" />
+    <link rel="modulepreload" href="/assets/moments/lib.js" />
+    <link rel="modulepreload" href="/assets/moments/picture-develops/moment.js" />
+    <script type="application/ld+json">
+      {
+        "@context": "https://schema.org",
+        "@type": "Restaurant",
+        "name": "Thị Nở",
+        "telephone": "+84947877389",
+        "servesCuisine": "Ẩm thực Bình Định, Bánh cuốn Tây Sơn, Chả và nem Bình Định",
+        "priceRange": "18.000đ - 215.000đ",
+        "description": "Bánh cuốn Tây Sơn và đặc sản Xứ Nẫu (chả, nem Bình Định), đặt món trực tuyến giao tận nơi.",
+        "sameAs": ["https://web.facebook.com/KidoDragonfly"],
+        "acceptsReservations": "False"
+      }
+    </script>
+  </head>
+  <body>
+    <!-- type: place (restaurant) · compact page (9 of the shop's photographs on it)
+         deal: palette white-signal-red, type source-serif, hero place, nav-cards, close-photo, footer-columns,
+               rhythm space, buttons arrow, mark dots
+         offer composition strip (#thuc-don), second offer tall-small (#dac-san)
+         moments: picture-develops on the specialties' tall photograph (#dac-san) -->
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

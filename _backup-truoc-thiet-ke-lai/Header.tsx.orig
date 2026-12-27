@@ -1,0 +1,105 @@
+import { useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { Menu, ShoppingBag, X } from 'lucide-react';
+import { useStore } from '../context/StoreContext';
+
+export function Header() {
+  const { settings, cartCount, setIsCartOpen } = useStore();
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+
+  const brandName = settings?.brandName || 'Kido Tây Sơn';
+
+  const navItems = [
+    { to: '/', label: 'Trang chủ' },
+    { to: '/menu', label: 'Thực đơn' },
+  ];
+
+  return (
+    <header className="sticky top-0 z-40 bg-[#FAFBF9]/95 backdrop-blur-sm border-b border-[#E2E8E4]">
+      <div className="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3 md:gap-8">
+        {/* Zone 1: Single-line Brand Wordmark */}
+        <Link
+          to="/"
+          className="text-sm sm:text-lg font-bold tracking-tight text-[#181C19] whitespace-nowrap truncate min-w-0 max-w-[185px] sm:max-w-[360px] md:max-w-none md:shrink-0"
+        >
+          {brandName}
+        </Link>
+
+        {/* Zone 2: Concise single-line navigation links */}
+        <nav
+          aria-label="Điều hướng chính"
+          className="hidden md:flex items-center gap-7 text-sm font-medium text-[#525B54]"
+        >
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              className={({ isActive }) =>
+                `whitespace-nowrap shrink-0 py-1 transition-colors duration-150 ${
+                  isActive
+                    ? 'text-[#1B4332] font-semibold underline decoration-[#2D6A4F] decoration-2 underline-offset-8'
+                    : 'hover:text-[#181C19]'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+
+        {/* Zone 3: Single primary action (Cart button) + Mobile drawer toggle */}
+        <div className="flex items-center gap-2 shrink-0">
+          <button
+            type="button"
+            onClick={() => setIsCartOpen(true)}
+            aria-label={`Mở giỏ hàng (${cartCount} món)`}
+            className="inline-flex items-center gap-1.5 sm:gap-2 px-3 sm:px-4 py-2 rounded-lg bg-[#2D6A4F] hover:bg-[#1B4332] text-white text-xs sm:text-sm font-medium transition-colors duration-150 whitespace-nowrap shrink-0 cursor-pointer min-h-[40px]"
+          >
+            <ShoppingBag className="w-4 h-4" />
+            <span>Giỏ hàng</span>
+            <span className="font-mono tabular-nums text-xs bg-white/20 px-1.5 py-0.5 rounded">
+              {cartCount}
+            </span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setMobileMenuOpen((v) => !v)}
+            aria-label={mobileMenuOpen ? 'Đóng menu điều hướng' : 'Mở menu điều hướng'}
+            aria-expanded={mobileMenuOpen}
+            className="md:hidden inline-flex items-center justify-center w-10 h-10 rounded-lg border border-[#E2E8E4] text-[#181C19] hover:bg-[#F1F5F2] cursor-pointer shrink-0"
+          >
+            {mobileMenuOpen ? <X className="w-5 h-5" /> : <Menu className="w-5 h-5" />}
+          </button>
+        </div>
+      </div>
+
+      {/* Mobile Dropdown Navigation */}
+      {mobileMenuOpen && (
+        <nav
+          aria-label="Điều hướng di động"
+          className="md:hidden border-t border-[#E2E8E4] bg-[#FAFBF9] px-4 py-3 flex flex-col gap-1"
+        >
+          {navItems.map((item) => (
+            <NavLink
+              key={item.to}
+              to={item.to}
+              end={item.to === '/'}
+              onClick={() => setMobileMenuOpen(false)}
+              className={({ isActive }) =>
+                `px-3 py-2.5 rounded-lg text-sm font-medium ${
+                  isActive
+                    ? 'bg-[#F1F5F2] text-[#1B4332] font-semibold'
+                    : 'text-[#525B54] hover:bg-[#F1F5F2]'
+                }`
+              }
+            >
+              {item.label}
+            </NavLink>
+          ))}
+        </nav>
+      )}
+    </header>
+  );
+}
