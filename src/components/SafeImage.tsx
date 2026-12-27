@@ -11,10 +11,10 @@ interface SafeImageProps {
 }
 
 export function SafeImage({ src, alt, className = '', sizes }: SafeImageProps) {
-  const [failed, setFailed] = useState(false);
+  const [failed, setFailed] = useState<string | null>(null);
   const resolved = resolveImageUrl(src);
 
-  if (!resolved || failed) {
+  if (!resolved || failed === resolved) {
     return (
       <div
         className={`photo-missing flex flex-col items-center justify-center bg-[#F1F5F2] text-[#2D6A4F] p-4 text-center ${className}`}
@@ -36,7 +36,8 @@ export function SafeImage({ src, alt, className = '', sizes }: SafeImageProps) {
       sizes={srcSetFor(src) ? sizes || '(max-width: 639px) 100vw, 50vw' : undefined}
       alt={alt}
       referrerPolicy="no-referrer"
-      onError={() => setFailed(true)}
+      onError={() => setFailed(resolved)}
+      loading="lazy"
       className={className}
     />
   );

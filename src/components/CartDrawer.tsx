@@ -1,3 +1,4 @@
+import { useLayoutEffect, useRef } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { Minus, Plus, Trash2, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
@@ -21,12 +22,26 @@ export function CartDrawer() {
   } = useStore();
   const navigate = useNavigate();
 
+  const dialog = useRef<HTMLDialogElement>(null);
+  useLayoutEffect(() => {
+    const modal = dialog.current;
+    if (!isCartOpen || !modal) return;
+    const previous = document.activeElement;
+    modal.showModal();
+    modal.querySelector<HTMLButtonElement>('.drawer__head button')?.focus();
+    return () => {
+      modal.close();
+      if (previous instanceof HTMLElement && previous.isConnected) previous.focus({ preventScroll: true });
+    };
+  }, [isCartOpen]);
+
   if (!isCartOpen) return null;
 
   const freeThreshold = settings?.freeShippingThreshold ?? 200000;
 
   return (
-    <div className="drawer" role="dialog" aria-modal="true" aria-label="Giỏ hàng của bạn">
+    <dialog ref={dialog} className="drawer" aria-label="Giỏ hàng của bạn"
+      onCancel={() => setIsCartOpen(false)}>
       <button
         type="button"
         className="drawer__shade"
@@ -91,7 +106,7 @@ export function CartDrawer() {
 
                       {item.selectedOptions.length > 0 && (
                         <p className="line__note">
-                          Thêm: {item.selectedOptions.map((o) => o.name).join(', ')}
+                          {item.selectedOptions.map((o) => o.name).join(', ')}
                         </p>
                       )}
 
@@ -171,6 +186,6 @@ export function CartDrawer() {
           </div>
         )}
       </aside>
-    </div>
+    </dialog>
   );
 }

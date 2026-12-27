@@ -3,7 +3,6 @@ import { BrowserRouter, Navigate, Route, Routes, useLocation } from 'react-route
 import { StoreProvider, useStore } from './context/StoreContext';
 import { Header } from './components/Header';
 import { Footer } from './components/Footer';
-import { ActionBar } from './components/ActionBar';
 import { CartDrawer } from './components/CartDrawer';
 import { AdminShellCartDrawer } from './components/admin/AdminShellCartDrawer';
 import { AdminShellHeader } from './components/admin/AdminShellHeader';
@@ -14,28 +13,34 @@ import { ProductDetailPage } from './pages/ProductDetailPage';
 import { CheckoutPage } from './pages/CheckoutPage';
 import { OrderTrackingPage } from './pages/OrderTrackingPage';
 import { AdminPage } from './pages/AdminPage';
-import { loadKitScripts, setKitActive } from './lib/kit';
+import { setKitActive } from './lib/kit';
 
 function Shell() {
-  const { pathname } = useLocation();
-  const { catalogLoading } = useStore();
+  const { pathname, hash, key } = useLocation();
+  const { settings, catalogLoading } = useStore();
   const isAdmin = pathname.startsWith('/admin');
-  const isHome = pathname === '/';
+
 
   // The admin keeps its own look: the kit's stylesheets apply to the storefront only.
   useLayoutEffect(() => {
     setKitActive(!isAdmin);
   }, [isAdmin]);
 
-  // The kit's scripts read the page once, so they load after the first storefront page has its content.
   useEffect(() => {
-    if (!isAdmin && !catalogLoading) loadKitScripts();
-  }, [isAdmin, catalogLoading]);
+    if (pathname.startsWith('/menu/')) return;
+    const title = isAdmin ? 'Quản trị' : ({
+      '/menu': 'Thực đơn', '/checkout': 'Thanh toán', '/track': 'Theo dõi đơn'
+    } as Record<string, string>)[pathname] || 'Bánh cuốn Tây Sơn và đặc sản Bình Định';
+    document.title = title + ' · ' + (settings?.brandName || 'Thị Nở');
+  }, [pathname, settings?.brandName, isAdmin]);
 
-  // A new page starts at its top (the home page's own #anchors aside).
+  useLayoutEffect(() => {
+    if (!hash) window.scrollTo(0, 0);
+  }, [pathname, hash]);
+
   useEffect(() => {
-    if (!window.location.hash) window.scrollTo(0, 0);
-  }, [pathname]);
+    if (hash && !catalogLoading) document.getElementById(hash.slice(1))?.scrollIntoView();
+  }, [hash, key, catalogLoading]);
 
   if (isAdmin) {
     return (
@@ -62,7 +67,6 @@ function Shell() {
         <Route path="*" element={<Navigate to="/" replace />} />
       </Routes>
       <Footer />
-      {isHome && <ActionBar />}
       <CartDrawer />
     </>
   );

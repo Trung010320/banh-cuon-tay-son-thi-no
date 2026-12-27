@@ -1,4 +1,4 @@
-import React, { useState } from "react";
+import React, { useLayoutEffect, useRef, useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { ArrowLeft, Minus, Plus, Trash2 } from "lucide-react";
 import { useStore } from "../context/StoreContext";
@@ -37,29 +37,70 @@ export function CheckoutPage() {
   const [formError, setFormError] = useState<string | null>(null);
   const [createdOrder, setCreatedOrder] = useState<OrderRecord | null>(null);
 
+  const receipt = useRef<HTMLHeadingElement>(null);
+  const errorBox = useRef<HTMLDivElement>(null);
+  const [attempt, setAttempt] = useState(0);
+  const [fieldId, setFieldId] = useState('');
+
+  useLayoutEffect(() => {
+    if (createdOrder) {
+      window.scrollTo(0, 0);
+      receipt.current?.focus({ preventScroll: true });
+    } else if (formError) {
+      const target = document.getElementById(fieldId) || errorBox.current;
+      target?.focus({ preventScroll: true });
+      target?.scrollIntoView({ block: 'center' });
+    }
+  }, [createdOrder, formError, fieldId, attempt]);
+
+  function fieldProps(id: string) {
+    const invalid = fieldId === id && Boolean(formError);
+    return {
+      id,
+      'aria-invalid': invalid,
+      'aria-describedby': invalid ? 'checkout-error' : undefined,
+      onInput: () => { if (invalid) setFormError(null); },
+    };
+  }
+
+  function fieldError(id: string) {
+    return fieldId === id && formError ? (
+      <small id="checkout-error" role="alert" style={{ color: "var(--terracotta)" }}>{formError}</small>
+    ) : null;
+  }
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    setAttempt(n => n + 1);
     setFormError(null);
+    setFieldId("");
 
     if (cart.length === 0) {
       setFormError("Giỏ hàng của bạn đang trống.");
       return;
     }
     if (customerName.trim().length < 2) {
+      setFieldId("customer-name");
       setFormError("Vui lòng nhập họ tên người nhận (ít nhất 2 ký tự).");
       return;
     }
     if (!isValidVietnamesePhone(customerPhone)) {
+      setFieldId("customer-phone");
       setFormError(
         "Số điện thoại chưa đúng định dạng di động Việt Nam (10 số, ví dụ 0905123456).",
       );
       return;
     }
     if (deliveryAddress.trim().length < 5) {
+      setFieldId("delivery-address");
       setFormError("Vui lòng nhập địa chỉ giao hàng chi tiết.");
       return;
     }
 
+    if (paymentMethod === "bank_transfer" && !bankReady) {
+      setFormError("Quán chưa có thông tin chuyển khoản. Vui lòng chọn tiền mặt.");
+      return;
+    }
     setSubmitting(true);
     try {
       const payload = {
@@ -110,7 +151,7 @@ export function CheckoutPage() {
         <div className="wrap">
           <div className="receipt">
             <div className="page-head">
-              <h1 className="t-h2">Đặt hàng thành công</h1>
+              <h1 ref={receipt} tabIndex={-1} className="t-h2">Đặt hàng thành công</h1>
               <p>
                 Đơn hàng của bạn đã được ghi nhận vào hệ thống bếp. Hãy lưu mã
                 đơn để theo dõi trạng thái giao hàng.
@@ -177,7 +218,6 @@ export function CheckoutPage() {
                       </p>
                       {item.selectedOptionsJson?.length > 0 && (
                         <small>
-                          Thêm:{" "}
                           {item.selectedOptionsJson
                             .map((o) => o.name)
                             .join(", ")}
@@ -242,8 +282,8 @@ export function CheckoutPage() {
               <h2 className="t-h3">Thông tin giao hàng</h2>
               <p className="muted">Không cần đăng ký tài khoản.</p>
 
-              {formError && (
-                <div role="alert" className="notice notice--error">
+              {formError && !fieldId && (
+                <div ref={errorBox} tabIndex={-1} id="checkout-error" role="alert" className="notice notice--error">
                   {formError}
                 </div>
               )}
@@ -252,7 +292,7 @@ export function CheckoutPage() {
                 <div className="field">
                   <label htmlFor="customer-name">Họ và tên người nhận *</label>
                   <input
-                    id="customer-name"
+                    {...fieldProps("customer-name")} maxLength={100}
                     type="text"
                     required
                     autoComplete="name"
@@ -260,12 +300,13 @@ export function CheckoutPage() {
                     onChange={(e) => setCustomerName(e.target.value)}
                     placeholder="Nguyễn Văn A"
                   />
+                  {fieldError("customer-name")}
                 </div>
 
                 <div className="field">
                   <label htmlFor="customer-phone">Số điện thoại *</label>
                   <input
-                    id="customer-phone"
+                    {...fieldProps("customer-phone")} maxLength={20}
                     type="tel"
                     required
                     autoComplete="tel"
@@ -273,12 +314,13 @@ export function CheckoutPage() {
                     onChange={(e) => setCustomerPhone(e.target.value)}
                     placeholder="0905123456"
                   />
+                  {fieldError("customer-phone")}
                 </div>
 
                 <div className="field field--full">
                   <label htmlFor="delivery-address">Địa chỉ giao hàng *</label>
                   <input
-                    id="delivery-address"
+                    {...fieldProps("delivery-address")} maxLength={300}
                     type="text"
                     required
                     autoComplete="street-address"
@@ -286,12 +328,13 @@ export function CheckoutPage() {
                     onChange={(e) => setDeliveryAddress(e.target.value)}
                     placeholder="Số nhà, tên đường, phường/xã, quận/huyện"
                   />
+                  {fieldError("delivery-address")}
                 </div>
 
                 <div className="field field--full">
                   <label htmlFor="order-note">Ghi chú đơn hàng</label>
                   <textarea
-                    id="order-note"
+                    id="order-note" maxLength={500}
                     rows={2}
                     value={orderNote}
                     onChange={(e) => setOrderNote(e.target.value)}
@@ -322,13 +365,14 @@ export function CheckoutPage() {
                       type="radio"
                       name="paymentMethod"
                       value="bank_transfer"
+                      disabled={!bankReady}
                       checked={paymentMethod === "bank_transfer"}
                       onChange={() => setPaymentMethod("bank_transfer")}
                     />
                     <span>
                       <strong>Chuyển khoản</strong>
                       <small>
-                        Chuyển khoản theo thông tin ngân hàng cửa hàng.
+                        {bankReady ? "Chuyển theo thông tin bên dưới." : "Tạm thời chưa khả dụng."}
                       </small>
                     </span>
                   </label>

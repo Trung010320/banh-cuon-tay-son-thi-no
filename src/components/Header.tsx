@@ -1,76 +1,87 @@
-import { Link, NavLink, useLocation } from 'react-router-dom';
-import { ShoppingBag } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { Link, NavLink } from 'react-router-dom';
+import { ChevronDown, Menu, ShoppingBag, X } from 'lucide-react';
 import { useStore } from '../context/StoreContext';
-import { resolveImageUrl, srcSetFor } from '../lib/images';
 import { formatVnd } from '../lib/commerce';
-import { Arrow } from './Arrow';
 import { SPECIALTY_SLUG } from '../db/thi-no-data';
+import { featuredDishes } from '../lib/storefront';
+import { SafeImage } from './SafeImage';
+import { Arrow } from './Arrow';
 
 export const MAIN_ACTION = 'Đặt món ngay';
 
-/**
- * The kit's fixed nav (nav-cards): the mark and the name, three words, the cart and the one filled
- * button. system.js turns it into the full-screen sheet on a phone; the "Thực đơn" word opens a panel
- * of four dishes on a desktop.
- */
-export function Header() {
-  const { settings, products, cartCount, setIsCartOpen } = useStore();
-  const isHome = useLocation().pathname === '/';
-  const brandName = settings?.brandName || 'Thị Nở';
+export function Brand() {
+  const { settings } = useStore();
+  const name = settings?.brandName || 'Thị Nở';
+  return (
+    <Link className="nav__logo" to="/" aria-label={name + ', trang chủ'}>
+      <img src="/favicon.svg" alt="" width="56" height="56" />
+      <span>{name}<small>Bánh cuốn Tây Sơn</small></span>
+    </Link>
+  );
+}
 
-  const rank = (p: { isFeatured: boolean; isBestSeller: boolean }) =>
-    p.isFeatured ? 0 : p.isBestSeller ? 1 : 2;
-  const cards = products
-    .filter((p) => p.isAvailable && resolveImageUrl(p.imageUrl))
-    .slice()
-    .sort((a, b) => rank(a) - rank(b) || a.sortOrder - b.sortOrder)
-    .slice(0, 4);
+export function Header() {
+  const { products, cartCount, setIsCartOpen } = useStore();
+  const [open, setOpen] = useState(false);
+  const [expanded, setExpanded] = useState(false);
+  const [dismissed, setDismissed] = useState(false);
+  const toggle = useRef<HTMLButtonElement>(null);
+  const menuLink = useRef<HTMLAnchorElement>(null);
+  const cards = featuredDishes(products).slice(0, 4);
+
+  function close() {
+    setOpen(false);
+    setExpanded(false);
+    setDismissed(true);
+  }
+
+  useEffect(() => {
+    const media = window.matchMedia('(min-width: 1024px)');
+    function escape(event: KeyboardEvent) {
+      if (event.key !== 'Escape') return;
+      if (open) toggle.current?.focus();
+      else if (document.activeElement?.closest('.nav__menu')) menuLink.current?.focus();
+      close();
+    }
+    media.addEventListener('change', close);
+    document.addEventListener('keydown', escape);
+    return () => {
+      media.removeEventListener('change', close);
+      document.removeEventListener('keydown', escape);
+    };
+  }, [open]);
 
   return (
-    <header className="nav">
+    <header className={open ? 'nav is-open' : 'nav'}
+      onClick={event => {
+        const anchor = (event.target as Element).closest('a');
+        if (!anchor) return;
+        close();
+        if (!anchor.hash && anchor.pathname === window.location.pathname) window.scrollTo(0, 0);
+      }}>
       <div className="wrap nav__bar">
-        <a className="skip-link" href="#top">
-          Đến nội dung chính
-        </a>
-        {/* A full page load brings the home page back with its entrance and its moment. */}
-        <a className="nav__logo" href={isHome ? '#top' : '/'} aria-label={`${brandName}, trang chủ`}>
-          <span className="mark" data-mark="dots" aria-hidden="true" />
-          {brandName}
-        </a>
-
-        <nav className="nav__links" aria-label="Điều hướng chính">
-          <div className="nav__item">
-            <NavLink className="nav__link" to="/menu" end>
-              Thực đơn
-              {cards.length > 0 && (
-                <svg className="chev" viewBox="0 0 12 12" aria-hidden="true">
-                  <path
-                    d="M3 4.5l3 3 3-3"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth="1.5"
-                    strokeLinecap="round"
-                    strokeLinejoin="round"
-                  />
-                </svg>
-              )}
+        <a className="skip-link" href="#top">Đến nội dung chính</a>
+        <Brand />
+        <nav className="nav__links" id="site-links" aria-label="Điều hướng chính">
+          <div className="nav__item"><NavLink className="nav__link" to="/" end>Trang chủ</NavLink></div>
+          <div className={'nav__item' + (expanded ? ' is-expanded' : '') + (dismissed ? ' dismissed' : '')}
+            onMouseEnter={() => setDismissed(false)}
+            onFocus={e => { if (e.target.matches(':focus-visible')) setDismissed(false); }}>
+            <NavLink ref={menuLink} className="nav__link" to="/menu" end>
+              Thực đơn {cards.length > 0 && <ChevronDown className="chev" aria-hidden="true" />}
             </NavLink>
-            {cards.length > 0 && (
-              <div className="nav__menu">
+            {cards.length > 0 && <>
+              <button className="nav__expand" type="button" aria-label="Món nổi bật"
+                aria-expanded={expanded} aria-controls="dish-links" onClick={() => setExpanded(!expanded)}>
+                <ChevronDown aria-hidden="true" />
+              </button>
+              <div className="nav__menu" id="dish-links">
                 <div className="wrap grid">
-                  {cards.map((product) => (
-                    <Link key={product.id} className="menu-card span-3" to={`/menu/${product.slug}`}>
+                  {cards.map(product => (
+                    <Link key={product.id} className="menu-card span-3" to={'/menu/' + product.slug}>
                       <div className="panel">
-                        <img
-                          className="frame__img"
-                          loading="lazy"
-                          src={resolveImageUrl(product.imageUrl) || ''}
-                          srcSet={srcSetFor(product.imageUrl)}
-                          sizes="282px"
-                          width={1200}
-                          height={896}
-                          alt=""
-                        />
+                        <SafeImage className="frame__img" src={product.imageUrl} sizes="282px" alt="" />
                       </div>
                       <span className="t-card">{product.name}</span>
                       <span className="t-small muted">{formatVnd(product.price)}</span>
@@ -78,53 +89,25 @@ export function Header() {
                   ))}
                 </div>
               </div>
-            )}
+            </>}
           </div>
           <div className="nav__item">
-            {isHome ? (
-              <a className="nav__link" href="#dac-san">
-                Chả và nem
-              </a>
-            ) : (
-              <Link className="nav__link" to={`/menu?danh-muc=${SPECIALTY_SLUG}`}>
-                Chả và nem
-              </Link>
-            )}
+            <Link className="nav__link" to={'/menu?danh-muc=' + SPECIALTY_SLUG}>Chả và nem</Link>
           </div>
-          <div className="nav__item">
-            <a className="nav__link" href={isHome ? '#lien-he' : '/#lien-he'}>
-              Liên hệ
-            </a>
-          </div>
-          <div className="nav__item">
-            <NavLink className="nav__link" to="/track">
-              Theo dõi đơn
-            </NavLink>
-          </div>
+          <div className="nav__item"><NavLink className="nav__link" to="/track">Theo dõi đơn</NavLink></div>
+          <div className="nav__item"><Link className="nav__link" to="/#lien-he">Liên hệ</Link></div>
         </nav>
-
-        <button
-          type="button"
-          className="nav__cart"
-          onClick={() => setIsCartOpen(true)}
-          aria-label={`Xem giỏ hàng, ${cartCount} món`}
-        >
-          <ShoppingBag aria-hidden="true" />
-          <span className="nav__cart-word">Giỏ hàng</span>
-          <span className="nav__cart-count">{cartCount}</span>
+        <button type="button" className="nav__cart" onClick={() => setIsCartOpen(true)}
+          aria-label={'Xem giỏ hàng, ' + cartCount + ' món'}>
+          <ShoppingBag aria-hidden="true" /><span className="nav__cart-word">Giỏ hàng</span>
+          <span className="nav__cart-count" aria-live="polite">{cartCount}</span>
         </button>
-
         <div className="nav__actions">
-          <Link className="btn btn--primary" to="/menu">
-            {MAIN_ACTION}
-            <Arrow />
-          </Link>
+          <Link className="btn btn--primary" to="/menu">{MAIN_ACTION}<Arrow /></Link>
         </div>
-
-        <button className="nav__toggle" type="button" aria-expanded="false" aria-label="Mở menu">
-          <svg width="18" height="18" viewBox="0 0 18 18" aria-hidden="true">
-            <path d="M2 5h14M2 13h14" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" />
-          </svg>
+        <button className="nav__toggle" type="button" aria-label={open ? 'Đóng menu' : 'Mở menu'}
+          aria-expanded={open} aria-controls="site-links" onClick={() => open ? close() : setOpen(true)}>
+          {open ? <X /> : <Menu />}
         </button>
       </div>
     </header>

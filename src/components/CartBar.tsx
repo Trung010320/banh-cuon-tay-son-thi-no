@@ -6,8 +6,8 @@ import { Arrow } from './Arrow';
 
 /** The order bar at the foot of the menu: shown once something is in the cart. */
 export function CartBar() {
-  const { cartCount, cartTotal, isCartOpen, setIsCartOpen } = useStore();
-  if (cartCount === 0 || isCartOpen) return null;
+  const { cartCount, cartSubtotal, setIsCartOpen } = useStore();
+  if (cartCount === 0) return null;
 
   return (
     <div className="cartbar">
@@ -16,7 +16,7 @@ export function CartBar() {
           <ShoppingBag aria-hidden="true" />
           <span>
             <small>{cartCount} món trong giỏ</small>
-            <strong>Tạm tính {formatVnd(cartTotal)}</strong>
+            <strong><span>Tạm tính </span>{formatVnd(cartSubtotal)}</strong>
           </span>
         </button>
         <Link to="/checkout" className="btn btn--primary">

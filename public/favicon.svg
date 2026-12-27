@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="#0a0a0a"><circle cx="6.5" cy="6.5" r="4.5"/><circle cx="17.5" cy="6.5" r="4.5"/><circle cx="6.5" cy="17.5" r="4.5"/><rect x="13" y="13" width="9" height="9" rx="1.5"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 84 84">
+ <g stroke="#153f2e" stroke-width="2.7" stroke-linecap="round" stroke-linejoin="round">
+ <path fill="#153f2e" d="M17 36Q17 64 26 67L16 75Q43 87 69 73L57 64Q70 60 66 33Z"/>
+ <path fill="#b84222" d="M16 74Q21 61 38 60L47 60Q62 62 69 74Q42 84 16 74Z"/>
+ <path fill="#ffe8bc" d="M34 56L34 65L42 72L51 63L50 56"/>
+ <path fill="#ffe8bc" d="M24 38Q24 63 42 63Q60 62 60 36L42 30Z"/>
+ <path stroke="none" fill="#153f2e" d="M22 45Q34 43 41 33Q49 42 62 42L62 34H22Z"/>
+ <path fill="#eeb754" d="M3 37Q21 17 42 5Q65 19 81 37Q42 31 3 37Z"/>
+ <path stroke-width="1.5" fill="none" d="M16 32L41 8L67 32M30 32L42 8L54 32"/>
+ <path fill="none" stroke-width="2" d="M31 46q3 -4 6 0M47 46q3 -4 6 0M38 54q4 4 8 0"/>
+ <path fill="#d76142" stroke="none" d="M29 50q3-3 6 0q-3 3-6 0M49 50q3-3 6 0q-3 3-6 0"/>
+ </g>
+</svg>

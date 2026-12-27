@@ -1,9 +1,10 @@
-import { useEffect, useMemo, useState } from "react";
+import { useMemo } from "react";
 import { useSearchParams } from "react-router-dom";
 import { Search, X } from "lucide-react";
 import { useStore } from "../context/StoreContext";
 import { ProductCard } from "../components/ProductCard";
 import { CartBar } from "../components/CartBar";
+import { normalizeQuery } from "../lib/storefront";
 
 export function MenuPage() {
   const {
@@ -15,18 +16,20 @@ export function MenuPage() {
     reloadCatalog,
     cartCount,
   } = useStore();
-  const [selectedCategoryId, setSelectedCategoryId] = useState<number | "all">(
-    "all",
-  );
-  const [searchQuery, setSearchQuery] = useState("");
+  const [searchParams, setSearchParams] = useSearchParams();
+  const selectedCategoryId = categories.find(c => c.slug === searchParams.get("danh-muc"))?.id ?? "all";
+  const searchQuery = searchParams.get("q") || "";
 
-  // A link to /menu?danh-muc=<slug> opens the menu on that category (the nav's "Chả và nem").
-  const [searchParams] = useSearchParams();
-  const categoryParam = searchParams.get("danh-muc");
-  useEffect(() => {
-    const match = categories.find((c) => c.slug === categoryParam);
-    if (match) setSelectedCategoryId(match.id);
-  }, [categoryParam, categories]);
+  function filterBy(slug?: string, query = searchQuery, replace = false) {
+    const params = new URLSearchParams();
+    if (slug) params.set("danh-muc", slug);
+    if (query) params.set("q", query);
+    setSearchParams(params, { replace });
+  }
+
+  function setSearchQuery(value: string) {
+    filterBy(searchParams.get("danh-muc") || undefined, value, true);
+  }
 
   const categoryNameMap = useMemo(
     () => new Map(categories.map((c) => [c.id, c.name])),
@@ -34,16 +37,16 @@ export function MenuPage() {
   );
 
   const filteredProducts = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
+    const q = normalizeQuery(searchQuery.trim());
     return products.filter((p) => {
       const matchCat =
         selectedCategoryId === "all" || p.categoryId === selectedCategoryId;
       if (!matchCat) return false;
       if (!q) return true;
       return (
-        p.name.toLowerCase().includes(q) ||
-        p.description.toLowerCase().includes(q) ||
-        p.ingredients.toLowerCase().includes(q)
+        normalizeQuery(p.name).includes(q) ||
+        normalizeQuery(p.description).includes(q) ||
+        normalizeQuery(p.ingredients).includes(q)
       );
     });
   }, [products, selectedCategoryId, searchQuery]);
@@ -56,8 +59,7 @@ export function MenuPage() {
         <div className="page-head">
           <h1 className="t-h2">Thực đơn {brandName}</h1>
           <p>
-            Bấm Thêm để đưa món vào giỏ, hoặc mở từng món để chọn thêm thịt
-            nướng, chả lụa, nem chua, trứng luộc trước khi đặt.
+            Chọn “Thêm” để đặt nhanh hoặc mở từng món để chọn phần ăn kèm và ghi chú.
           </p>
         </div>
 
@@ -70,7 +72,7 @@ export function MenuPage() {
             <button
               type="button"
               aria-pressed={selectedCategoryId === "all"}
-              onClick={() => setSelectedCategoryId("all")}
+              onClick={() => filterBy()}
             >
               Tất cả ({products.length})
             </button>
@@ -79,7 +81,7 @@ export function MenuPage() {
                 key={cat.id}
                 type="button"
                 aria-pressed={selectedCategoryId === cat.id}
-                onClick={() => setSelectedCategoryId(cat.id)}
+                onClick={() => filterBy(cat.slug)}
               >
                 {cat.name}
               </button>
@@ -136,8 +138,7 @@ export function MenuPage() {
               type="button"
               className="btn-line"
               onClick={() => {
-                setSelectedCategoryId("all");
-                setSearchQuery("");
+                filterBy(undefined, "");
               }}
             >
               Xem toàn bộ món

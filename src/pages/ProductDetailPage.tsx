@@ -9,6 +9,10 @@ import { Arrow } from '../components/Arrow';
 
 export function ProductDetailPage() {
   const { slug } = useParams<{ slug: string }>();
+  return <DishDetails key={slug} slug={slug!} />;
+}
+
+function DishDetails({ slug }: { slug: string }) {
   const { products, categories, addToCart } = useStore();
 
   const [product, setProduct] = useState<Product | null>(null);
@@ -38,7 +42,7 @@ export function ProductDetailPage() {
         if (active) {
           setProduct(data.product);
           setError(null);
-          document.title = `${data.product.name} – Bánh Cuốn Tây Sơn`;
+
         }
       } catch (err) {
         if (active && !localMatch) {
@@ -54,6 +58,10 @@ export function ProductDetailPage() {
       active = false;
     };
   }, [slug, products]);
+
+  useEffect(() => {
+    document.title = (product?.name || 'Chi tiết món') + ' · Bánh cuốn Tây Sơn';
+  }, [product]);
 
   const categoryName = useMemo(() => {
     if (!product) return '';
@@ -150,7 +158,7 @@ export function ProductDetailPage() {
     );
   }
 
-  if (error || !product) {
+  if (error || !product || !product.isAvailable) {
     return (
       <main id="top" className="app">
         <div className="wrap">
@@ -170,7 +178,7 @@ export function ProductDetailPage() {
   const meta = [
     categoryName,
     product.isBestSeller ? 'Bán chạy' : null,
-    product.isSample ? 'Món mẫu chỉnh được trong Admin' : null,
+    product.isSample ? 'Món mẫu' : null,
   ].filter(Boolean);
 
   return (

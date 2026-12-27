@@ -118,9 +118,6 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
       setSettings(data.settings || null);
       setCategories(data.categories || []);
       setProducts(data.products || []);
-      if (data.settings?.brandName) {
-        document.title = `${data.settings.brandName} – Đặt Món Chuẩn Vị Bình Định`;
-      }
     } catch (err) {
       setCatalogError(
         err instanceof Error ? err.message : 'Lỗi kết nối máy chủ.',

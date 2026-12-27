@@ -1,4 +1,4 @@
-import React, { useCallback, useEffect, useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useSearchParams } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import {
@@ -32,43 +32,46 @@ export function OrderTrackingPage() {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
-  const performLookup = useCallback(
-    async (lookupCode: string, lookupLast4: string) => {
-      if (!lookupCode.trim() || !lookupLast4.trim()) return;
-      setLoading(true);
-      setError(null);
-      try {
-        const res = await fetch(
-          `/api/orders/track?code=${encodeURIComponent(lookupCode.trim())}&last4=${encodeURIComponent(lookupLast4.trim())}`,
-        );
-        const data = await res.json();
-        if (!res.ok) {
-          throw new Error(data.error || 'Không tìm thấy đơn hàng.');
-        }
-        setOrder(data.order);
-      } catch (err) {
-        setOrder(null);
-        setError(
-          err instanceof Error ? err.message : 'Lỗi tra cứu đơn hàng.',
-        );
-      } finally {
-        setLoading(false);
-      }
-    },
-    [],
-  );
+  const [retry, setRetry] = useState(0);
 
   useEffect(() => {
-    if (initialCode && initialLast4) {
-      performLookup(initialCode, initialLast4);
+    setCode(initialCode);
+    setLast4(initialLast4);
+    setOrder(null);
+    setError(null);
+    if (!initialCode || !initialLast4) {
+      setLoading(false);
+      return;
     }
-  }, [initialCode, initialLast4, performLookup]);
+    const controller = new AbortController();
+    const params = new URLSearchParams({ code: initialCode, last4: initialLast4 });
+    async function lookup() {
+      setLoading(true);
+      try {
+        const res = await fetch('/api/orders/track?' + params, { signal: controller.signal });
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Không tìm thấy đơn hàng.');
+        if (!controller.signal.aborted) setOrder(data.order);
+      } catch (err) {
+        if (!controller.signal.aborted) {
+          setError(err instanceof Error ? err.message : 'Lỗi tra cứu đơn hàng.');
+        }
+      } finally {
+        if (!controller.signal.aborted) setLoading(false);
+      }
+    }
+    lookup();
+    return () => controller.abort();
+  }, [initialCode, initialLast4, retry]);
 
-  const handleSubmit = (e: React.FormEvent) => {
+  function handleSubmit(e: React.FormEvent) {
     e.preventDefault();
-    setSearchParams({ code: code.trim(), last4: last4.trim() });
-    performLookup(code, last4);
-  };
+    if (initialCode === code.trim() && initialLast4 === last4.trim()) {
+      setRetry(n => n + 1);
+    } else {
+      setSearchParams({ code: code.trim(), last4: last4.trim() });
+    }
+  }
 
   const currentStep = order ? ORDER_STATUS_META[order.status]?.step ?? 1 : 0;
 
@@ -87,7 +90,7 @@ export function OrderTrackingPage() {
           <div className="field">
             <label htmlFor="track-code">Mã đơn hàng</label>
             <input
-              id="track-code"
+              id="track-code" pattern=".*\S.*"
               type="text"
               required
               value={code}
@@ -103,7 +106,7 @@ export function OrderTrackingPage() {
               type="text"
               inputMode="numeric"
               required
-              maxLength={4}
+              minLength={4} maxLength={4}
               value={last4}
               onChange={(e) => setLast4(e.target.value.replace(/\D/g, '').slice(0, 4))}
               placeholder="3456"
@@ -186,7 +189,7 @@ export function OrderTrackingPage() {
                       </p>
                       {item.selectedOptionsJson?.length > 0 && (
                         <small>
-                          Thêm: {item.selectedOptionsJson.map((o) => o.name).join(', ')}
+                          {item.selectedOptionsJson.map((o) => o.name).join(', ')}
                         </small>
                       )}
                       {item.itemNote && <small>Ghi chú: {item.itemNote}</small>}
