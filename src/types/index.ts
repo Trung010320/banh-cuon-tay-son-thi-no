@@ -108,6 +108,20 @@ export interface OrderRecord {
   items: OrderItemRecord[];
 }
 
+/** The public order lookup: progress and items, the customer's contact details masked by the server. */
+export type TrackedOrder = Pick<
+  OrderRecord,
+  | 'orderCode' | 'status' | 'paymentMethod' | 'customerName' | 'customerPhone' | 'deliveryAddress'
+  | 'subtotal' | 'shippingFee' | 'totalAmount'
+> & {
+  items: Array<
+    Pick<
+      OrderItemRecord,
+      'id' | 'productNameSnapshot' | 'quantity' | 'selectedOptionsJson' | 'itemNote' | 'lineTotal'
+    >
+  >;
+};
+
 export interface CustomerSummary {
   id: number;
   fullName: string;

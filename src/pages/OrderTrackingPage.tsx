@@ -1,12 +1,12 @@
 import React, { useEffect, useState } from 'react';
-import { useSearchParams } from 'react-router-dom';
+import { useLocation, useNavigate } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
 import {
   formatVnd,
   ORDER_STATUS_META,
   OrderStatus,
 } from '../lib/commerce';
-import { OrderRecord } from '../types';
+import { TrackedOrder } from '../types';
 
 const PIPELINE_STEPS: OrderStatus[] = [
   'pending',
@@ -17,22 +17,33 @@ const PIPELINE_STEPS: OrderStatus[] = [
 ];
 
 export function OrderTrackingPage() {
-  const [searchParams, setSearchParams] = useSearchParams();
+  const location = useLocation();
+  const navigate = useNavigate();
   const { lastPlacedOrder } = useStore();
 
-  const initialCode =
-    searchParams.get('code') || lastPlacedOrder?.orderCode || '';
+  // The lookup travels in the history entry, not in the address bar: a link or a log never holds it.
+  const asked = (location.state || {}) as { code?: string; last4?: string };
+  const linked = new URLSearchParams(location.search);
+  const initialCode = asked.code || linked.get('code') || lastPlacedOrder?.orderCode || '';
   const initialLast4 =
-    searchParams.get('last4') ||
+    asked.last4 ||
+    linked.get('last4') ||
     (lastPlacedOrder ? lastPlacedOrder.customerPhone.slice(-4) : '');
 
   const [code, setCode] = useState(initialCode);
   const [last4, setLast4] = useState(initialLast4);
-  const [order, setOrder] = useState<OrderRecord | null>(null);
+  const [order, setOrder] = useState<TrackedOrder | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   const [retry, setRetry] = useState(0);
+
+  // A link from before this change (?code=…&last4=…) still works, and its details leave the address bar.
+  useEffect(() => {
+    if (location.search) {
+      navigate('/track', { replace: true, state: { code: initialCode, last4: initialLast4 } });
+    }
+  }, [location.search]);
 
   useEffect(() => {
     setCode(initialCode);
@@ -44,11 +55,15 @@ export function OrderTrackingPage() {
       return;
     }
     const controller = new AbortController();
-    const params = new URLSearchParams({ code: initialCode, last4: initialLast4 });
     async function lookup() {
       setLoading(true);
       try {
-        const res = await fetch('/api/orders/track?' + params, { signal: controller.signal });
+        const res = await fetch('/api/orders/track', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ code: initialCode, last4: initialLast4 }),
+          signal: controller.signal,
+        });
         const data = await res.json();
         if (!res.ok) throw new Error(data.error || 'Không tìm thấy đơn hàng.');
         if (!controller.signal.aborted) setOrder(data.order);
@@ -69,7 +84,7 @@ export function OrderTrackingPage() {
     if (initialCode === code.trim() && initialLast4 === last4.trim()) {
       setRetry(n => n + 1);
     } else {
-      setSearchParams({ code: code.trim(), last4: last4.trim() });
+      navigate('/track', { state: { code: code.trim(), last4: last4.trim() } });
     }
   }
 
@@ -174,7 +189,6 @@ export function OrderTrackingPage() {
                     ? 'Chuyển khoản ngân hàng'
                     : 'Thanh toán khi nhận hàng (COD)'}
                 </p>
-                {order.orderNote && <p>Ghi chú: {order.orderNote}</p>}
               </div>
             </div>
 

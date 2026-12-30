@@ -1,3 +1,4 @@
+import { createHash } from 'crypto';
 import express from 'express';
 import path from 'path';
 import { fileURLToPath } from 'url';
@@ -25,6 +26,8 @@ import {
 } from './src/db/queries.ts';
 import { AuthRequest, requireAdmin, requireAuth } from './src/middleware/auth.ts';
 import { OrderStatus } from './src/lib/commerce.ts';
+import { OrderInputError, RequestReplay } from './src/lib/orders.ts';
+import { ownerEmails } from './src/lib/roles.ts';
 import { SlidingWindowLimiter } from './src/lib/rateLimit.ts';
 import { closePool } from './src/db/index.ts';
 
@@ -39,6 +42,8 @@ const createOrderSchema = z.object({
   deliveryAddress: z.string().trim().min(5, 'Vui lòng nhập địa chỉ giao hàng chi tiết.').max(300),
   orderNote: z.string().max(500).optional(),
   paymentMethod: z.enum(['cod', 'bank_transfer']),
+  expectedTotal: z.number().int().min(0).optional(),
+  requestId: z.string().min(16).max(64).optional(),
   items: z
     .array(
       z.object({
@@ -99,6 +104,12 @@ const settingsSchema = z.object({
 
 const orderCreateLimiter = new SlidingWindowLimiter(10 * 60_000, 15);
 const orderTrackLimiter = new SlidingWindowLimiter(5 * 60_000, 20);
+const orderReplay = new RequestReplay<Awaited<ReturnType<typeof createOrderServerAuthoritative>>>(10 * 60_000);
+
+/** The same request id with the same order in it is the same order; anything else is a new one. */
+function orderKey(body: unknown): string {
+  return createHash('sha256').update(JSON.stringify(body)).digest('hex');
+}
 
 function getClientIp(req: express.Request): string {
   const fwd = req.headers['x-forwarded-for'];
@@ -173,7 +184,7 @@ ${allUrls
   app.get('/api/catalog', async (_req, res) => {
     try {
       const catalog = await getPublicCatalog();
-      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      res.setHeader('Cache-Control', 'no-cache');
       res.json(catalog);
     } catch (error: unknown) {
       const message =
@@ -189,7 +200,7 @@ ${allUrls
         return res.status(404).json({ error: 'Không tìm thấy món ăn này.' });
       }
       const settings = await getStoreSettings();
-      res.setHeader('Cache-Control', 'public, max-age=30, stale-while-revalidate=60');
+      res.setHeader('Cache-Control', 'no-cache');
       res.json({ product, settings });
     } catch (error: unknown) {
       const message =
@@ -199,6 +210,7 @@ ${allUrls
   });
 
   app.post('/api/orders', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const limit = orderCreateLimiter.check(getClientIp(req));
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
@@ -215,23 +227,23 @@ ${allUrls
     }
 
     try {
-      const created = await createOrderServerAuthoritative(parsed.data);
-      res.setHeader('Cache-Control', 'no-store');
+      const { requestId, ...input } = parsed.data;
+      const work = () => createOrderServerAuthoritative(input);
+      const created = await (requestId ? orderReplay.run(orderKey(req.body), work) : work());
       res.status(201).json({ order: created });
     } catch (error: unknown) {
-      const message =
-        error instanceof Error ? error.message : 'Không thể tạo đơn hàng.';
-      const status =
-        message.includes('không hợp lệ') ||
-        message.includes('hết hàng') ||
-        message.includes('trống')
-          ? 400
-          : 500;
-      res.status(status).json({ error: message });
+      if (error instanceof OrderInputError) {
+        return res.status(error.status).json({ error: error.message, code: error.code });
+      }
+      res.status(500).json({
+        error: error instanceof Error ? error.message : 'Không thể tạo đơn hàng.',
+      });
     }
   });
 
-  app.get('/api/orders/track', async (req, res) => {
+  // POST with the code and the phone digits in the body, so they never reach a URL, a history or an access log.
+  app.post('/api/orders/track', async (req, res) => {
+    res.setHeader('Cache-Control', 'no-store');
     const limit = orderTrackLimiter.check(getClientIp(req));
     if (!limit.allowed) {
       res.setHeader('Retry-After', String(limit.retryAfterSeconds));
@@ -240,8 +252,8 @@ ${allUrls
       });
     }
 
-    const code = String(req.query.code || '').trim();
-    const last4 = String(req.query.last4 || '').trim();
+    const code = String(req.body?.code || '').trim();
+    const last4 = String(req.body?.last4 || '').trim();
     if (!code || !last4) {
       return res.status(400).json({
         error: 'Vui lòng nhập đầy đủ mã đơn hàng và 4 số cuối điện thoại.',
@@ -250,7 +262,6 @@ ${allUrls
 
     try {
       const result = await trackOrderPublic(code, last4);
-      res.setHeader('Cache-Control', 'no-store');
       if (!result.found) {
         return res.status(404).json({ error: result.error });
       }
@@ -548,6 +559,9 @@ ${allUrls
   const port = Number(process.env.PORT || 3000);
   const server = app.listen(port, '0.0.0.0', () => {
     console.log(`Server listening on http://0.0.0.0:${port}`);
+    if (ownerEmails(process.env.ADMIN_EMAIL).length === 0) {
+      console.warn('ADMIN_EMAIL is empty: nobody can open the admin page until it is set.');
+    }
   });
 
   const shutdown = async (signal: string) => {

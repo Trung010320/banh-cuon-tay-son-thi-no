@@ -2,6 +2,7 @@ import { Request, Response, NextFunction } from 'express';
 import { DecodedIdToken } from 'firebase-admin/auth';
 import { adminAuth } from '../lib/firebase-admin.ts';
 import { getOrCreateProfile } from '../db/queries.ts';
+import { resolveRole } from '../lib/roles.ts';
 
 export interface AuthRequest extends Request {
   user?: DecodedIdToken;
@@ -33,7 +34,14 @@ export const requireAuth = async (
       decodedToken.email || '',
       decodedToken.name || decodedToken.email || 'Quản trị viên',
     );
-    req.profile = profile;
+    req.profile = {
+      ...profile,
+      role: resolveRole(
+        profile.role,
+        { email: decodedToken.email || '', emailVerified: decodedToken.email_verified === true },
+        process.env.ADMIN_EMAIL,
+      ),
+    };
     next();
   } catch (error) {
     console.error('Error verifying Firebase ID token:', error);

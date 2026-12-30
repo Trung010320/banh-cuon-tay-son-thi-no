@@ -23,6 +23,7 @@ import {
   PaymentMethod,
   slugifyVietnamese,
 } from '../lib/commerce.ts';
+import { bankTransferReady, cartChanged, OrderInputError, toTrackedOrder } from '../lib/orders.ts';
 import { ensureSeeded } from './seed.ts';
 
 function wrapDbError(context: string, error: unknown): never {
@@ -81,6 +82,7 @@ export async function updateStoreSettings(input: {
     const existing = await db.select().from(storeSettings).limit(1);
     if (!existing[0]) {
       const [created] = await db.insert(storeSettings).values(input).returning();
+      invalidateCatalogCache();
       return created;
     }
     const [updated] = await db
@@ -128,7 +130,9 @@ export async function getPublicCatalog() {
       optionsByProduct.set(opt.productId, list);
     }
 
-    const enrichedProducts = prods.map((p) => ({
+    // A category that is switched off takes its dishes off the menu too.
+    const activeIds = new Set(cats.map((c) => c.id));
+    const enrichedProducts = prods.filter((p) => activeIds.has(p.categoryId)).map((p) => ({
       ...p,
       options: optionsByProduct.get(p.id) ?? [],
     }));
@@ -170,6 +174,7 @@ export async function getProductBySlug(slug: string) {
         .where(and(eq(productOptions.productId, product.id), eq(productOptions.isAvailable, true)))
         .orderBy(productOptions.id),
     ]);
+    if (!cat[0]?.isActive) return null;
 
     return {
       ...product,
@@ -187,6 +192,8 @@ export interface CreateOrderInput {
   deliveryAddress: string;
   orderNote?: string;
   paymentMethod: PaymentMethod;
+  /** The total the customer saw: a different one is sent back for them to confirm. */
+  expectedTotal?: number;
   items: Array<{
     productId: number;
     quantity: number;
@@ -198,10 +205,10 @@ export interface CreateOrderInput {
 export async function createOrderServerAuthoritative(input: CreateOrderInput) {
   const normalizedPhone = normalizeVietnamesePhone(input.customerPhone);
   if (!isValidVietnamesePhone(normalizedPhone)) {
-    throw new Error('Số điện thoại không hợp lệ. Vui lòng nhập số di động Việt Nam 10 chữ số.');
+    throw new OrderInputError('Số điện thoại không hợp lệ. Vui lòng nhập số di động Việt Nam 10 chữ số.');
   }
   if (!input.items || input.items.length === 0) {
-    throw new Error('Giỏ hàng đang trống. Vui lòng chọn ít nhất 1 món.');
+    throw new OrderInputError('Giỏ hàng đang trống. Vui lòng chọn ít nhất 1 món.');
   }
 
   try {
@@ -213,12 +220,23 @@ export async function createOrderServerAuthoritative(input: CreateOrderInput) {
       const defaultShippingFee = settings?.defaultShippingFee ?? 15000;
       const freeShippingThreshold = settings?.freeShippingThreshold ?? 200000;
 
+      if (input.paymentMethod === 'bank_transfer' && !bankTransferReady(settings)) {
+        throw new OrderInputError(
+          'Quán chưa có đủ thông tin chuyển khoản. Vui lòng chọn thanh toán tiền mặt khi nhận hàng.',
+        );
+      }
+
       const productIds = [...new Set(input.items.map((i) => i.productId))];
       const dbProducts = await tx
         .select()
         .from(products)
         .where(inArray(products.id, productIds));
       const productMap = new Map(dbProducts.map((p) => [p.id, p]));
+      const activeCategories = await tx
+        .select({ id: categories.id })
+        .from(categories)
+        .where(eq(categories.isActive, true));
+      const activeCategoryIds = new Set(activeCategories.map((c) => c.id));
 
       const allOptionIds = [
         ...new Set(input.items.flatMap((i) => i.optionIds || [])),
@@ -244,9 +262,9 @@ export async function createOrderServerAuthoritative(input: CreateOrderInput) {
 
       for (const reqItem of input.items) {
         const dbProd = productMap.get(reqItem.productId);
-        if (!dbProd || !dbProd.isAvailable) {
-          throw new Error(
-            `Món ăn (ID ${reqItem.productId}) hiện không tồn tại hoặc tạm hết hàng.`,
+        if (!dbProd || !dbProd.isAvailable || !activeCategoryIds.has(dbProd.categoryId)) {
+          throw cartChanged(
+            dbProd ? `Món "${dbProd.name}" vừa tạm ngưng bán.` : 'Một món trong giỏ không còn bán.',
           );
         }
 
@@ -255,9 +273,7 @@ export async function createOrderServerAuthoritative(input: CreateOrderInput) {
         for (const optId of uniqueOptionIds) {
           const dbOpt = optionMap.get(optId);
           if (!dbOpt || dbOpt.productId !== dbProd.id || !dbOpt.isAvailable) {
-            throw new Error(
-              `Tùy chọn topping không hợp lệ cho món "${dbProd.name}".`,
-            );
+            throw cartChanged(`Một phần thêm của món "${dbProd.name}" không còn bán.`);
           }
           selectedSnapshots.push({
             optionId: dbOpt.id,
@@ -289,6 +305,9 @@ export async function createOrderServerAuthoritative(input: CreateOrderInput) {
         defaultShippingFee,
         freeShippingThreshold,
       );
+      if (input.expectedTotal !== undefined && input.expectedTotal !== totals.totalAmount) {
+        throw cartChanged('Giá món hoặc phí giao hàng vừa thay đổi.');
+      }
 
       const [customer] = await tx
         .insert(customers)
@@ -343,7 +362,9 @@ export async function createOrderServerAuthoritative(input: CreateOrderInput) {
       };
     });
   } catch (error) {
-    if (error instanceof Error && (error.message.includes('không hợp lệ') || error.message.includes('hết hàng') || error.message.includes('trống'))) {
+    if (error instanceof OrderInputError) {
+      // The customer's next look at the menu has to show what this check just saw.
+      if (error.code) invalidateCatalogCache();
       throw error;
     }
     wrapDbError('createOrderServerAuthoritative', error);
@@ -362,14 +383,11 @@ export async function trackOrderPublic(orderCode: string, phoneLast4: string) {
       .where(eq(orders.orderCode, cleanCode))
       .limit(1);
 
-    if (!order) {
-      return { found: false as const, error: 'Không tìm thấy đơn hàng với mã này.' };
-    }
-
-    if (cleanLast4.length !== 4 || !order.customerPhone.endsWith(cleanLast4)) {
+    // One answer for both cases, so the lookup never confirms that a code exists.
+    if (!order || cleanLast4.length !== 4 || !order.customerPhone.endsWith(cleanLast4)) {
       return {
         found: false as const,
-        error: '4 số cuối điện thoại không khớp với đơn hàng để bảo vệ thông tin khách hàng.',
+        error: 'Không tìm thấy đơn hàng. Vui lòng kiểm tra lại mã đơn và 4 số cuối điện thoại.',
       };
     }
 
@@ -381,10 +399,7 @@ export async function trackOrderPublic(orderCode: string, phoneLast4: string) {
 
     return {
       found: true as const,
-      order: {
-        ...order,
-        items,
-      },
+      order: toTrackedOrder({ ...order, items }),
     };
   } catch (error) {
     wrapDbError('trackOrderPublic', error);
@@ -407,26 +422,14 @@ export async function getOrCreateProfile(
       return existing[0];
     }
 
-    const existingAdmins = await db
-      .select({ id: profiles.id })
-      .from(profiles)
-      .where(eq(profiles.role, 'admin'))
-      .limit(1);
-
     const normalizedEmail = email.trim().toLowerCase();
-    const isBootstrapAdmin =
-      existingAdmins.length === 0 ||
-      normalizedEmail === 'tltrunghk23@gmail.com' ||
-      (process.env.ADMIN_EMAIL &&
-        normalizedEmail === process.env.ADMIN_EMAIL.trim().toLowerCase());
-
     const [created] = await db
       .insert(profiles)
       .values({
         uid,
         email: normalizedEmail,
         displayName,
-        role: isBootstrapAdmin ? 'admin' : 'customer',
+        role: 'customer', // who is an admin is decided on every request: src/lib/roles.ts
       })
       .onConflictDoUpdate({
         target: profiles.uid,

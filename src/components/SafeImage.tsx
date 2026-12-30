@@ -30,14 +30,16 @@ export function SafeImage({ src, alt, className = '', sizes }: SafeImageProps) {
   }
 
   return (
+    // src comes last: React sets these in order, and a src set first starts the full-size download
+    // before the browser knows about the smaller copies or the lazy loading.
     <img
-      src={resolved}
-      srcSet={srcSetFor(src)}
-      sizes={srcSetFor(src) ? sizes || '(max-width: 639px) 100vw, 50vw' : undefined}
-      alt={alt}
-      referrerPolicy="no-referrer"
-      onError={() => setFailed(resolved)}
       loading="lazy"
+      sizes={srcSetFor(src) ? sizes || '(max-width: 639px) 100vw, 50vw' : undefined}
+      srcSet={srcSetFor(src)}
+      referrerPolicy="no-referrer"
+      src={resolved}
+      alt={alt}
+      onError={() => setFailed(resolved)}
       className={className}
     />
   );

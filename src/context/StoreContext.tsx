@@ -14,6 +14,7 @@ import {
 } from 'firebase/auth';
 import { auth, googleAuthProvider } from '../lib/firebase';
 import { calculateItemLineTotal, calculateOrderTotals } from '../lib/commerce';
+import { buildCartKey, syncCart } from '../lib/storefront';
 import {
   CartItem,
   Category,
@@ -49,6 +50,8 @@ interface StoreContextValue {
   updateCartItemQuantity: (cartKey: string, quantity: number) => void;
   removeFromCart: (cartKey: string) => void;
   clearCart: () => void;
+  /** Reloads the menu and brings the cart in line with it; tells what was taken out and the new total. */
+  refreshCart: () => Promise<{ removed: string[]; total: number }>;
   lastPlacedOrder: OrderRecord | null;
   setLastPlacedOrder: (order: OrderRecord | null) => void;
   user: User | null;
@@ -63,15 +66,6 @@ interface StoreContextValue {
 const StoreContext = createContext<StoreContextValue | undefined>(undefined);
 
 const CART_STORAGE_KEY = 'bcts_cart_v1';
-
-function buildCartKey(
-  productId: number,
-  optionIds: number[],
-  itemNote: string,
-): string {
-  const sortedOpts = [...optionIds].sort((a, b) => a - b).join(',');
-  return `${productId}|${sortedOpts}|${itemNote.trim()}`;
-}
 
 export function StoreProvider({ children }: { children: React.ReactNode }) {
   const [settings, setSettings] = useState<StoreSettings | null>(null);
@@ -241,6 +235,25 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
     setCart([]);
   }, []);
 
+  const refreshCart = useCallback(async () => {
+    const res = await fetch('/api/catalog', { cache: 'no-store' });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Không thể tải thực đơn.');
+    const synced = syncCart(cart, data.products || []);
+    setSettings(data.settings || null);
+    setCategories(data.categories || []);
+    setProducts(data.products || []);
+    setCart(synced.cart);
+    const totals = calculateOrderTotals(
+      synced.cart.map((item) =>
+        calculateItemLineTotal(item.unitPrice, item.selectedOptions.map((o) => o.extraPrice), item.quantity),
+      ),
+      data.settings?.defaultShippingFee ?? 15000,
+      data.settings?.freeShippingThreshold ?? 200000,
+    );
+    return { removed: synced.removed, total: totals.totalAmount };
+  }, [cart]);
+
   const cartSummary = useMemo(() => {
     const lineTotals = cart.map((item) =>
       calculateItemLineTotal(
@@ -281,6 +294,7 @@ export function StoreProvider({ children }: { children: React.ReactNode }) {
         updateCartItemQuantity,
         removeFromCart,
         clearCart,
+        refreshCart,
         lastPlacedOrder,
         setLastPlacedOrder,
         user,

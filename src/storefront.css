@@ -52,6 +52,7 @@ html[data-type="place"] {
 
   /* a notice or an error: a hairline box in the ink, the error in the form's red */
   .notice { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s-4); padding: var(--s-4) var(--s-5); border: 1px solid var(--line-strong); }
+  .cart-notice { margin-bottom: var(--s-6); border-color: var(--ink); font-weight: 500; }
   .notice--error { --error: color-mix(in oklab, #d92d20 72%, var(--ink)); border-color: var(--error); color: var(--error); }
   .empty { display: grid; gap: var(--s-4); justify-items: start; padding: var(--s-8) 0; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); }
   .empty > p:first-child { font: var(--display-weight) var(--t-h3)/1.25 var(--font-display); letter-spacing: var(--display-tracking); }

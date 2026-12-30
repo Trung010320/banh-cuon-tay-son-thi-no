@@ -1,5 +1,7 @@
 # Bàn giao cho Claude · Bánh cuốn Tây Sơn Thị Nở
 
+> **Đã làm ngày 30/12/2026** (nhánh `backend/thi-no-tay-son`): mục 2, 3, 4, 5 và chống ghi trùng đơn. Bảng API dưới đây đã cập nhật theo bản mới. Chi tiết và phần còn lại: cuối file `TIEN-DO.md`.
+
 ## Phạm vi
 
 Bản frontend dựa trên commit `d87762a`. Bản này giữ nguyên server, xác thực, trang quản trị, schema và dữ liệu mẫu. **Không cần migration hoặc endpoint mới để chạy demo.** Phần dưới là các điểm tích hợp cần giữ và các việc đề xuất cho bản bán thật. Chưa chạy thử với cơ sở dữ liệu thật.
@@ -10,8 +12,8 @@ Bản frontend dựa trên commit `d87762a`. Bản này giữ nguyên server, x�
 | --- | --- | --- |
 | `GET /api/catalog` | `settings`, `categories`, `products` và `products[].options` | Trả danh sách món đang bán. Duy trì mảng rỗng khi không có topping. Giá là số nguyên VND. |
 | `GET /api/products/:slug` | `product`, `product.category`, `product.options`, `isAvailable` | Trang chi tiết dùng slug làm khóa. Khi đổi món, số lượng về 1, xóa topping và ghi chú. |
-| `POST /api/orders` | `customerName`, `customerPhone`, `deliveryAddress`, `orderNote`, `paymentMethod`, `items[]` gồm `productId`, `quantity`, `optionIds`, `itemNote` | Giữ phản hồi `{ order }` có mã, số điện thoại, chi tiết từng món, tạm tính, phí giao và tổng tiền. Server quyết định giá cuối cùng. Lỗi trả `{ error }` bằng tiếng Việt. |
-| `GET /api/orders/track?code=…&last4=…` | `order`, `order.items`, `order.status` | Một lần gửi biểu mẫu tạo một yêu cầu. Có thể tra lại cùng mã. Giữ các trạng thái trong `src/lib/commerce.ts`. |
+| `POST /api/orders` | `customerName`, `customerPhone`, `deliveryAddress`, `orderNote`, `paymentMethod`, `items[]` gồm `productId`, `quantity`, `optionIds`, `itemNote`; thêm `expectedTotal` (tổng khách đang thấy) và `requestId` (chống trùng) | Tổng tiền, món hoặc topping đã đổi thì trả 409 với `code: "CART_CHANGED"`. Giữ phản hồi `{ order }` có mã, số điện thoại, chi tiết từng món, tạm tính, phí giao và tổng tiền. Server quyết định giá cuối cùng. Lỗi trả `{ error }` bằng tiếng Việt. |
+| `POST /api/orders/track` với `{ code, last4 }` | `order`, `order.items`, `order.status` | Tên, số điện thoại, địa chỉ đã che; không trả ghi chú đơn. Một lần gửi biểu mẫu tạo một yêu cầu. Có thể tra lại cùng mã. Giữ các trạng thái trong `src/lib/commerce.ts`. |
 
 Tìm kiếm không dấu và bộ lọc chạy trên trình duyệt. `q` và `danh-muc` trên `/menu` là tham số điều hướng React. Giỏ lưu trong `sessionStorage` của tab. Khi deploy cần phục vụ SPA tại `/menu/:slug`, `/track`, `/checkout` và `/admin`, đồng thời giữ đường dẫn `/api/*` cho server. Chỉ đưa thư mục dist lên hosting tĩnh sẽ thiếu API.
 

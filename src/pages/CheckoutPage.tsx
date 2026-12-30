@@ -11,7 +11,8 @@ import {
 import { OrderRecord } from "../types";
 import { SafeImage } from "../components/SafeImage";
 import { Arrow } from "../components/Arrow";
-import { filled } from "../lib/settings";
+import { bankTransferReady, CART_CHANGED } from "../lib/orders";
+import { newRequestId } from "../lib/storefront";
 
 export function CheckoutPage() {
   const {
@@ -23,6 +24,7 @@ export function CheckoutPage() {
     updateCartItemQuantity,
     removeFromCart,
     clearCart,
+    refreshCart,
     setLastPlacedOrder,
   } = useStore();
   const navigate = useNavigate();
@@ -41,6 +43,11 @@ export function CheckoutPage() {
   const errorBox = useRef<HTMLDivElement>(null);
   const [attempt, setAttempt] = useState(0);
   const [fieldId, setFieldId] = useState('');
+  // The menu changed while the customer held the cart: what changed, for them to confirm again.
+  const [cartNotice, setCartNotice] = useState('');
+  const noticeBox = useRef<HTMLDivElement>(null);
+  // One id per order as written, so sending the same order again after a lost connection never makes two.
+  const lastRequest = useRef({ order: '', id: '' });
 
   useLayoutEffect(() => {
     if (createdOrder) {
@@ -52,6 +59,12 @@ export function CheckoutPage() {
       target?.scrollIntoView({ block: 'center' });
     }
   }, [createdOrder, formError, fieldId, attempt]);
+
+  useLayoutEffect(() => {
+    if (!cartNotice) return;
+    noticeBox.current?.focus({ preventScroll: true });
+    noticeBox.current?.scrollIntoView({ block: 'center' });
+  }, [cartNotice, attempt]);
 
   function fieldProps(id: string) {
     const invalid = fieldId === id && Boolean(formError);
@@ -74,6 +87,7 @@ export function CheckoutPage() {
     setAttempt(n => n + 1);
     setFormError(null);
     setFieldId("");
+    setCartNotice("");
 
     if (cart.length === 0) {
       setFormError("Giỏ hàng của bạn đang trống.");
@@ -109,6 +123,7 @@ export function CheckoutPage() {
         deliveryAddress: deliveryAddress.trim(),
         orderNote: orderNote.trim(),
         paymentMethod,
+        expectedTotal: cartTotal,
         items: cart.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
@@ -117,12 +132,28 @@ export function CheckoutPage() {
         })),
       };
 
+      const order = JSON.stringify(payload);
+      if (lastRequest.current.order !== order) {
+        lastRequest.current = { order, id: newRequestId() };
+      }
+
       const res = await fetch("/api/orders", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify(payload),
+        body: JSON.stringify({ ...payload, requestId: lastRequest.current.id }),
       });
       const data = await res.json();
+      if (data.code === CART_CHANGED) {
+        const { removed, total } = await refreshCart();
+        setCartNotice(
+          [
+            data.error,
+            removed.length ? `Đã bỏ khỏi giỏ: ${removed.join(", ")}.` : "",
+            total > 0 ? `Tổng mới là ${formatVnd(total)}. Vui lòng xem lại rồi xác nhận đặt hàng.` : "",
+          ].filter(Boolean).join(" "),
+        );
+        return;
+      }
       if (!res.ok) {
         throw new Error(data.error || "Không thể hoàn tất đơn hàng.");
       }
@@ -140,9 +171,7 @@ export function CheckoutPage() {
   };
 
   // The seed's bracketed bank placeholders are not shown to customers (display only).
-  const bankReady = Boolean(
-    filled(settings?.bankName) && filled(settings?.bankAccountNumber),
-  );
+  const bankReady = bankTransferReady(settings);
 
   if (createdOrder) {
     const phoneLast4 = createdOrder.customerPhone.slice(-4);
@@ -236,9 +265,9 @@ export function CheckoutPage() {
                 type="button"
                 className="btn btn--primary"
                 onClick={() =>
-                  navigate(
-                    `/track?code=${encodeURIComponent(createdOrder.orderCode)}&last4=${encodeURIComponent(phoneLast4)}`,
-                  )
+                  navigate("/track", {
+                    state: { code: createdOrder.orderCode, last4: phoneLast4 },
+                  })
                 }
               >
                 Theo dõi trạng thái đơn hàng
@@ -265,6 +294,12 @@ export function CheckoutPage() {
         <div className="page-head">
           <h1 className="t-h2">Giỏ hàng và thanh toán</h1>
         </div>
+
+        {cartNotice && (
+          <div ref={noticeBox} tabIndex={-1} role="alert" className="notice cart-notice">
+            {cartNotice}
+          </div>
+        )}
 
         {cart.length === 0 ? (
           <div className="empty">

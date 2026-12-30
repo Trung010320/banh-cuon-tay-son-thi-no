@@ -43,3 +43,19 @@ npm run dev:local
 - Trang chủ thành bản "gọn" 5 màn hình: hero, liên hệ, thực đơn bánh cuốn (dải 4 ảnh), chả và nem (ảnh dọc lớn, moment picture-develops), phần đóng. Gate: PASS, 4 miễn trừ (2 cho số điện thoại quán cung cấp).
 - Thanh điều hướng có thêm "Chả và nem"; `/menu?danh-muc=dac-san-xu-nau` mở thực đơn đã lọc sẵn.
 - Chưa có ảnh: nem chua, chả lụa, chả pha bò, chả cá, nem chiếc, chả dăm bông, chả ram giòn (thẻ hiện tên món). Chưa có đơn vị: chả dăm bông, chả ram giòn.
+
+## Cập nhật 30/12/2026: giao diện của GPT và phần backend
+
+Nhánh `backend/thi-no-tay-son`, dựa trên `frontend/thi-no-tay-son` của GPT. Giao diện mới của GPT thay cho giao diện cũ mô tả ở trên. Không cần đổi cấu trúc cơ sở dữ liệu.
+
+- **Chuyển khoản:** máy chủ từ chối (400) khi thiếu tên ngân hàng, số hoặc chủ tài khoản. Giao diện dùng chung một điều kiện (`bankTransferReady` trong `src/lib/orders.ts`).
+- **Giá, phí, món đổi khi khách đang giữ giỏ:** máy chủ trả 409 `CART_CHANGED`, giỏ tự cập nhật, khách xem tổng mới rồi xác nhận lại.
+- **Tra cứu đơn:** chuyển sang POST, mã đơn và 4 số cuối không còn trên URL. Tên, số điện thoại, địa chỉ được che. Sai mã và sai số cho cùng một câu trả lời.
+- **Danh mục bị tắt:** món trong đó biến mất khỏi thực đơn, trang chi tiết và không đặt được.
+- **Sửa trong Quản trị hiện ngay:** bỏ bộ nhớ đệm phía trình duyệt cho thực đơn.
+- **Chống trùng đơn:** gửi lại cùng một đơn trong 10 phút chỉ tạo một đơn. Bộ nhớ nằm trong tiến trình máy chủ, nên chạy nhiều máy chủ song song thì cần cột trong cơ sở dữ liệu.
+- **Khác:** ảnh món không còn tải bản JPG gốc, ảnh chia sẻ `public/share.jpg` theo giao diện mới, bỏ giá cố định khỏi phần đầu trang.
+
+Còn lại, cần chủ quán quyết định: 4 món gắn cờ "Món mẫu", ảnh minh họa AI ở trang chủ, trường đơn vị bán (cần đổi cơ sở dữ liệu và trang Quản trị).
+
+**Quyền quản trị (30/12/2026):** chỉ email Google khai trong `ADMIN_EMAIL` ở `.env` vào được trang Quản trị (nhiều email thì cách nhau bằng dấu phẩy). Người đăng nhập đầu tiên không còn tự thành quản trị viên. Để trống thì không ai vào được. Sửa `.env` xong phải khởi động lại máy chủ; bản thật cần khai biến này trên máy chủ đó.
