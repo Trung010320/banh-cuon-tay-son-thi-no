@@ -1,5 +1,6 @@
 import { Link } from 'react-router-dom';
 import { useStore } from '../context/StoreContext';
+import { shownPostcards } from '../lib/feedback';
 import { filled } from '../lib/settings';
 import { Brand } from './Header';
 
@@ -14,6 +15,7 @@ export function Footer() {
           <Link to="/menu">Thực đơn</Link>
           <Link to="/checkout">Giỏ hàng và thanh toán</Link>
           <Link to="/track">Theo dõi đơn</Link>
+          {shownPostcards.length > 0 && <Link to="/#phan-hoi">Phản hồi</Link>}
           {phone && <a href={'tel:' + phone.replace(/\s/g, '')}>{phone}</a>}
         </nav>
         <div className="legal">

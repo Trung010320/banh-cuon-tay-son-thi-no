@@ -59,3 +59,5 @@ Nhánh `backend/thi-no-tay-son`, dựa trên `frontend/thi-no-tay-son` của GPT
 Còn lại, cần chủ quán quyết định: 4 món gắn cờ "Món mẫu", ảnh minh họa AI ở trang chủ, trường đơn vị bán (cần đổi cơ sở dữ liệu và trang Quản trị).
 
 **Quyền quản trị (30/12/2026):** chỉ email Google khai trong `ADMIN_EMAIL` ở `.env` vào được trang Quản trị (nhiều email thì cách nhau bằng dấu phẩy). Người đăng nhập đầu tiên không còn tự thành quản trị viên. Để trống thì không ai vào được. Sửa `.env` xong phải khởi động lại máy chủ; bản thật cần khai biến này trên máy chủ đó.
+
+**Đã gộp commit `ce73be2` của GPT (bưu thiếp phản hồi):** sáu nhận xét trong đó là ví dụ bịa, nên chỉ hiện khi chạy thử trên máy. Khi có nhận xét thật, được khách đồng ý, thêm vào `postcards` trong `src/lib/feedback.ts`.

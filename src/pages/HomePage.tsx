@@ -6,7 +6,9 @@ import { formatVnd } from '../lib/commerce';
 import { filled } from '../lib/settings';
 import { SPECIALTY_SLUG } from '../db/thi-no-data';
 import { featuredDishes } from '../lib/storefront';
+import { shownPostcards } from '../lib/feedback';
 import { ActionBar } from '../components/ActionBar';
+import { Feedback } from '../components/Feedback';
 import { SafeImage } from '../components/SafeImage';
 import { MAIN_ACTION } from '../components/Header';
 import type { Product } from '../types';
@@ -149,6 +151,7 @@ export function HomePage() {
           </div>
         </div>
       </div>}
+      {shownPostcards.length > 0 && <Feedback />}
       <div id="lien-he" className="wrap contact">
         <div>
           <h2>Liên hệ {settings?.brandName || 'Thị Nở'}</h2>

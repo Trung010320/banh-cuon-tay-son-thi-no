@@ -6,6 +6,16 @@
 
 Bản frontend dựa trên commit `d87762a`. Bản này giữ nguyên server, xác thực, trang quản trị, schema và dữ liệu mẫu. **Không cần migration hoặc endpoint mới để chạy demo.** Phần dưới là các điểm tích hợp cần giữ và các việc đề xuất cho bản bán thật. Chưa chạy thử với cơ sở dữ liệu thật.
 
+## Phản hồi ở cuối trang chủ
+
+`Feedback.tsx` hiển thị sáu bưu thiếp mẫu (chỉ khi chạy thử) từ `samplePostcards` trong `src/lib/feedback.ts`. Phần này chỉ đọc dữ liệu cục bộ, chưa thu thập nhận xét và chưa gọi API. Không cần sửa backend để xem demo.
+
+Khi có phản hồi thật, có thể nối nguồn dữ liệu như sau.
+
+- Chỉ gửi các đánh giá đã duyệt và được khách đồng ý công khai. Dùng tên hiển thị, địa phương ở mức khách cho phép, nội dung, số sao từ 1 đến 5, ảnh đã cho phép sử dụng và mô tả ảnh. Không gửi số điện thoại, địa chỉ giao hàng hoặc mã đơn xuống trình duyệt.
+- Ánh xạ dữ liệu sang kiểu `Postcard`. Bổ sung mã định danh ổn định làm React key vì tên khách có thể trùng nhau. Mẫu tem `tower`, `boat`, `palm` có thể do frontend chọn.
+- Đã làm (30/12/2026): mẫu chỉ hiện ở môi trường phát triển. Danh sách thật `postcards` còn trống nên bản build ẩn khối này. Dưới 5 thẻ thì dải đứng yên.
+
 ## Hợp đồng API hiện tại
 
 | API | Frontend đang dùng | Lưu ý |

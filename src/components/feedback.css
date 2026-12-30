@@ -1,0 +1,179 @@
+/* A strip of paper postcards above the shop's contact details. */
+.front > .letters#phan-hoi {
+  --paper: #fff9e9;
+  --gold: #ffd287;
+  --spacing: clamp(22px, 2.1vw, 36px);
+  --width: clamp(458px, 35vw, 548px);
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  background: #154c3b;
+  color: var(--paper);
+  height: auto;
+  min-height: 0;
+  overflow: hidden;
+  padding: clamp(52px, 5vw, 78px) 0 47px;
+}
+.letters::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  background: url('/thi-no/tay-son.webp') bottom center / max(1280px,100%) auto no-repeat;
+  filter: invert(1) grayscale(1);
+  mix-blend-mode: screen;
+  opacity: .29;
+  pointer-events: none;
+}
+.letters-title { text-align: center; position: relative; }
+.letters-title p {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  font: 600 12px/1.5 var(--font-text);
+  letter-spacing: .18em;
+  text-transform: uppercase;
+  color: var(--gold);
+}
+.letters-title p::before, .letters-title p::after {
+  content: "";
+  width: 40px;
+  height: 1px;
+  background: currentColor;
+  opacity: .7;
+}
+.front .letters-title h2 {
+  margin-top: 8px;
+  font-size: clamp(38px, 4.5vw, 66px);
+  font-weight: 610;
+  letter-spacing: -.04em;
+}
+.letters-title h2 em { color: var(--gold); font-weight: 560; }
+.flight {
+  position: absolute;
+  width: 155px;
+  left: calc(100% + 12px);
+  bottom: 10px;
+  color: var(--gold);
+}
+@media (prefers-reduced-motion: no-preference) {
+  .flight > path { animation: flight-trail 2.8s linear infinite; }
+  .flight g { animation: flight-plane 4s ease-in-out infinite; transform-origin: 85% 30%; }
+  .letters[data-still="true"] .flight * { animation-play-state: paused; }
+}
+@keyframes flight-trail { to { stroke-dashoffset: -30; } }
+@keyframes flight-plane { 50% { transform: translate(-3px, 5px) rotate(5deg); } }
+
+.letters-rail {
+  display: flex;
+  max-width: 100%;
+  width: 100%;
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 48px 0;
+  scrollbar-width: none;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: calc(var(--spacing) / 2);
+  outline-offset: -6px;
+}
+.letters-rail:focus-visible { outline: 2px dashed var(--gold); }
+.letters-rail.looping { scroll-snap-type: none; }
+.letters-set {
+  display: flex;
+  flex: none;
+  gap: var(--spacing);
+  padding-inline: calc(var(--spacing) / 2);
+}
+.letter {
+  --lean: -1.6deg;
+  width: var(--width);
+  display: grid;
+  grid-template-columns: 41% 1fr;
+  padding: 15px;
+  gap: 22px;
+  flex: none;
+  border-radius: 5px;
+  background: linear-gradient(112deg, #fffdf5, var(--paper));
+  color: #153f30;
+  box-shadow: 0 12px 20px #051d1929, 0 2px 4px #081d142b;
+  transform: rotate(var(--lean));
+  scroll-snap-align: start;
+}
+.letter:nth-child(even) { --lean: 1.4deg; }
+.letter:nth-child(3n) { --lean: -.6deg; }
+.letter-photo { position: relative; min-height: 222px; background: #f1e8cb; }
+.letter-photo::after {
+  content: '';
+  position: absolute;
+  top: -19px;
+  left: 50%;
+  width: 86px;
+  height: 30px;
+  transform: translateX(-50%) rotate(-6deg);
+  background: repeating-linear-gradient(90deg,#f7d58eaa 0 2px, #efce90aa 2px 4px);
+  clip-path: polygon(0 0,100% 0,98% 24%,100% 54%,98% 73%,100% 100%,0 100%,2% 68%,0 46%,2% 19%);
+}
+.letter:nth-child(even) .letter-photo::after { transform: translateX(-50%) rotate(6deg); }
+.letter-photo img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.letter figcaption {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+  gap: 16px;
+  min-width: 0;
+  padding: 24px 6px 10px 0;
+}
+.postage { width: 79px; position: absolute; right: -5px; top: -8px; color: #b34122; }
+.postage.boat { color: #276578; }
+.postage.palm { color: #407551; }
+.letter-stars { display: flex; gap: 2px; color: #bc4926; margin-bottom: 6px; }
+.letter blockquote { flex: 1; font: 500 clamp(18px, 1.33vw, 21px)/1.42 var(--font-display); letter-spacing: -.014em; }
+.letter figcaption p { border-top: 1px dashed #ad9e7f; padding-top: 12px; color: #646650; font-size: 13px; }
+.letter figcaption strong { font-size: 14px; color: #173f30; font-weight: 650; }
+
+.letters-controls { order: 2; display: flex; align-items: center; gap: 12px; }
+.letters-controls button {
+  display: grid;
+  place-items: center;
+  width: 46px;
+  height: 46px;
+  border-radius: 50%;
+  border: 1px solid #fffae5aa;
+  background: #12382994;
+  color: var(--paper);
+}
+.letters-controls svg { width: 20px; }
+.letters-controls .letters-toggle svg { width: 16px; }
+.letters-controls button:hover, .letters-controls .letters-toggle { background: var(--gold); border-color: var(--gold); color: #123e2b; }
+.letters-controls button:focus-visible { outline: 2px solid var(--paper); outline-offset: 4px; }
+@media (min-width:1024px) and (hover:hover) and (pointer:fine) {
+  .letter-photo img { filter: grayscale(1); }
+  .letter:hover .letter-photo img, .letters-rail:focus-visible .letter-photo img { filter: none; }
+  .letter:hover { transform: rotate(0) translateY(-6px); }
+  .letter:hover .postage { transform: rotate(-8deg) scale(1.07); }
+  .letter, .postage { transition: transform .38s ease; }
+  .letter-photo img { transition: filter .52s ease; }
+}
+@media(max-width: 850px) { .flight { width: 102px; } }
+@media(max-width: 639px) {
+  .front > .letters#phan-hoi {
+    --width: min(82vw, 340px);
+    --spacing: 20px;
+    padding-block: 40px 32px;
+  }
+  .flight { display: none; }
+  .letters-title p { font-size: 10px; }
+  .front .letters-title h2 { font-size: min(10vw, 42px); }
+  .letters-rail { padding-block: 32px; }
+  .letters-set { padding-inline: calc((100vw - var(--width)) / 2); }
+  .letter { grid-template-columns: minmax(0, 1fr); grid-template-rows: auto 1fr; gap: 0; padding: 13px; scroll-snap-align: center; }
+  .letter-photo { min-height: 0; width: 100%; aspect-ratio: 1.96; }
+  .letter figcaption { padding: 23px 6px 6px; gap: 12px; }
+  .letter blockquote { font-size: 17px; line-height: 1.4; }
+  .postage { top: 4px; right: 0; width: 68px; }
+  .letter-stars { margin-bottom: 8px; }
+}
