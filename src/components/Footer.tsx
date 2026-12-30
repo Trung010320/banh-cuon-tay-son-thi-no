@@ -14,6 +14,7 @@ export function Footer() {
           <Link to="/menu">Thực đơn</Link>
           <Link to="/checkout">Giỏ hàng và thanh toán</Link>
           <Link to="/track">Theo dõi đơn</Link>
+          <Link to="/#phan-hoi">Phản hồi</Link>
           {phone && <a href={'tel:' + phone.replace(/\s/g, '')}>{phone}</a>}
         </nav>
         <div className="legal">
